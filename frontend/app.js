@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     if (timeLeft <= 0) {
                         clearInterval(countdownTimer);
-                        window.location.href = '???';
+                        window.location.href = 'game.html';
                     }
                 }, 1000);
             }
