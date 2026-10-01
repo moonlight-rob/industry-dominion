@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let isP1Ready = false;
     let isP2Ready = true;
     let countdownTimer = null;
-    let timeLeft = 10;
+    let timeLeft = 5;
 
     const btnReady = document.getElementById('btn-ready');
     const myStatus = document.getElementById('my-status');
@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function checkAllReady() {
         if (isP1Ready && isP2Ready) {
             if (!countdownTimer) {
-                timeLeft = 10;
+                timeLeft = 5;
                 updateFooterCountdown();
 
                 countdownTimer = setInterval(() => {
