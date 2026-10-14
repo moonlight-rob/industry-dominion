@@ -157,7 +157,7 @@ function startBattle() {
             
             setTimeout(() => {
                 alert('Перенаправление на игровое поле... Карты раздаются!');
-                window.location.href = 'arena.html'; 
+                window.location.href = 'game.html'; 
                 
                 startBtn.disabled = false;
                 startBtn.textContent = "⚔️ НАЧАТЬ БОЙ";
