@@ -111,7 +111,7 @@
 
             <div id="active-lobby" class="active-lobby-box">
                 <div class="lobby-header">
-                    <h3>Комната: <span class="highlight">#12345</span></h3>
+                    <h3>Комната: <span class="highlight" id="current-lobby-id">#12345</span></h3>
                     <button class="btn btn-danger" onclick="leaveLobby()">Покинуть</button>
                 </div>
 
@@ -134,31 +134,8 @@
 
     </main>
 
-    <script>
-        function switchScreen(screenId, clickedButton) {
-            document.querySelectorAll('.screen').forEach(screen => {
-                screen.classList.add('hidden');
-            });
-            document.getElementById(screenId).classList.remove('hidden');
-
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('active-nav');
-            });
-            if(clickedButton) {
-                clickedButton.classList.add('active-nav');
-            }
-
-            document.getElementById('nav-menu').classList.remove('open');
-        }
-
-        function toggleMobileMenu() {
-            document.getElementById('nav-menu').classList.toggle('open');
-        }
-
-        function createLobby() { alert('Лобби успешно создано!'); }
-        function joinLobby() { alert('Вы вошли в лобби!'); }
-        function leaveLobby() { alert('Лобби покинуто.'); }
-        function startBattle() { alert('Запуск сессии боя...'); }
-    </script>
+    <!-- Подключение внешнего файла с логикой -->
+    <script src="script.js"></script>
 </body>
 </html>
+
