@@ -23,25 +23,30 @@ function switchScreen(screenId, clickedButton) {
         clickedButton.classList.add('active-nav');
     }
 
-    document.getElementById('nav-menu').classList.remove('open');
+    const navMenu = document.getElementById('nav-menu');
+    if (navMenu) {
+        navMenu.classList.remove('open');
+    }
 }
 
 function toggleMobileMenu() {
-    document.getElementById('nav-menu').classList.toggle('open');
+    const navMenu = document.getElementById('nav-menu');
+    if (navMenu) {
+        navMenu.classList.toggle('open');
+    }
 }
 
 
 document.addEventListener('DOMContentLoaded', () => {
-    const loginBtn = document.querySelector('#auth-screen .btn-primary');
-    const registerBtn = document.querySelector('#auth-screen .btn-success');
+    const loginBtn = document.querySelector('#auth-screen .auth-box:first-child .btn-primary');
+    const registerBtn = document.querySelector('#auth-screen .auth-box:last-child .btn-success');
 
     if (loginBtn) {
         loginBtn.addEventListener('click', () => {
-            const inputs = document.querySelectorAll('#auth-screen .auth-box:first-child input');
-            const usernameInput = inputs[0].value.trim();
+            const usernameInput = document.querySelector('#auth-screen .auth-box:first-child input[type="text"]');
             
-            if (usernameInput) {
-                gameState.currentUser = usernameInput;
+            if (usernameInput && usernameInput.value.trim()) {
+                gameState.currentUser = usernameInput.value.trim();
                 gameState.isAuthorized = true;
                 updateProfileUI();
                 alert(`Добро пожаловать, ${gameState.currentUser}!`);
@@ -55,10 +60,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (registerBtn) {
         registerBtn.addEventListener('click', () => {
             const regInput = document.querySelector('#auth-screen .auth-box:last-child input[type="text"]');
-            const usernameInput = regInput ? regInput.value.trim() : "";
-
-            if (usernameInput) {
-                gameState.currentUser = usernameInput;
+            
+            if (regInput && regInput.value.trim()) {
+                gameState.currentUser = regInput.value.trim();
                 gameState.isAuthorized = true;
                 updateProfileUI();
                 alert(`Аккаунт ${gameState.currentUser} успешно создан!`);
@@ -107,7 +111,6 @@ function createLobby() {
     gameState.activeLobby = generateLobbyCode();
     gameState.playersInLobby = [gameState.currentUser, "Guest_452"];
     renderLobby();
-    console.log(`Лобби #${gameState.activeLobby} успешно инициализировано.`);
 }
 
 function joinLobby() {
@@ -157,13 +160,8 @@ function startBattle() {
             
             setTimeout(() => {
                 alert('Перенаправление на игровое поле... Карты раздаются!');
-                window.location.href = 'game.html'; 
-                
-                startBtn.disabled = false;
-                startBtn.textContent = "⚔️ НАЧАТЬ БОЙ";
-                startBtn.style = ""; 
+                window.location.href = "game.html"; 
             }, 800);
         }
     }, 1000);
 }
-
