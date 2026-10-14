@@ -3,95 +3,106 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Industry Dominion - Главное меню</title>
+    <title>Industry Dominion</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <header class="main-header">
         <div class="logo">Industry Dominion</div>
-        <nav class="nav-menu">
-            <button onclick="switchScreen('auth-screen')">Вход / Регистрация</button>
-            <button onclick="switchScreen('profile-screen')">Профиль</button>
-            <button onclick="switchScreen('leaderboard-screen')">Таблица лидеров</button>
-            <button onclick="switchScreen('history-screen')">История боёв</button>
-            <button onclick="switchScreen('lobby-screen')" class="active-nav">Играть (Лобби)</button>
+        <button class="menu-toggle" onclick="toggleMobileMenu()">☰</button>
+        <nav class="nav-menu" id="nav-menu">
+            <button class="nav-btn" onclick="switchScreen('auth-screen', this)">Вход</button>
+            <button class="nav-btn" onclick="switchScreen('profile-screen', this)">Профиль</button>
+            <button class="nav-btn" onclick="switchScreen('leaderboard-screen', this)">Лидеры</button>
+            <button class="nav-btn" onclick="switchScreen('history-screen', this)">История</button>
+            <button class="nav-btn active-nav" onclick="switchScreen('lobby-screen', this)">Играть</button>
         </nav>
     </header>
 
     <main class="container">
 
         <section id="auth-screen" class="screen hidden">
-            <div class="card-grid">
+            <div class="auth-container">
                 <div class="auth-box">
-                    <h2>Вход</h2>
-                    <input type="text" placeholder="Логин или Email">
-                    <input type="password" placeholder="Пароль">
-                    <button class="btn btn-primary">Войти</button>
+                    <h2>Вход в систему</h2>
+                    <div class="form-group">
+                        <input type="text" placeholder="Логин или Email">
+                        <input type="password" placeholder="Пароль">
+                        <button class="btn btn-primary">Войти</button>
+                    </div>
                 </div>
-                <div class="auth-box">
+                <div class="auth-box separator">
                     <h2>Регистрация</h2>
-                    <input type="text" placeholder="Придумайте логин">
-                    <input type="email" placeholder="Ваш Email">
-                    <input type="password" placeholder="Придумайте пароль">
-                    <button class="btn btn-success">Создать аккаунт</button>
+                    <div class="form-group">
+                        <input type="text" placeholder="Придумайте логин">
+                        <input type="email" placeholder="Ваш Email">
+                        <input type="password" placeholder="Придумайте пароль">
+                        <button class="btn btn-success">Создать аккаунт</button>
+                    </div>
                 </div>
             </div>
         </section>
 
         <section id="profile-screen" class="screen hidden">
-            <h2>Ваш Профиль</h2>
+            <h2>Профиль игрока</h2>
             <div class="profile-card">
-                <div class="avatar">👤</div>
+                <div class="avatar">⚙️</div>
                 <div class="profile-info">
-                    <h3>Игрок: <span id="username">Player_1</span></h3>
-                    <p>Ранг: <span id="user-rank">Инженер</span></p>
-                    <p>Сыграно матчей: <span>42</span></p>
-                    <p>Процент побед: <span>65%</span></p>
+                    <h3>Игрок: <span class="highlight">Player_1</span></h3>
+                    <p>Ранг: <span>Главный инженер</span></p>
+                    <p>Матчи: <span>42</span></p>
+                    <p>Победы: <span class="text-win">65%</span></p>
                 </div>
             </div>
         </section>
 
         <section id="leaderboard-screen" class="screen hidden">
             <h2>Таблица лидеров</h2>
-            <table class="data-table">
-                <thead>
-                    <tr>
-                        <th>Место</th>
-                        <th>Игрок</th>
-                        <th>Рейтинг (MMR)</th>
-                        <th>Победы</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr><td>1</td><td>CyberBoss</td><td>2500</td><td>120</td></tr>
-                    <tr><td>2</td><td>IronMechanic</td><td>2350</td><td>98</td></tr>
-                    <tr><td>3</td><td>QuantumUser</td><td>2100</td><td>84</td></tr>
-                </tbody>
-            </table>
+            <div class="table-wrapper">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Место</th>
+                            <th>Игрок</th>
+                            <th>Рейтинг</th>
+                            <th>Победы</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="top-player"><td>1</td><td>CyberBoss</td><td>2500</td><td>120</td></tr>
+                        <tr><td>2</td><td>IronMechanic</td><td>2350</td><td>98</td></tr>
+                        <tr><td>3</td><td>QuantumUser</td><td>2100</td><td>84</td></tr>
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <section id="history-screen" class="screen hidden">
             <h2>История боёв</h2>
             <div class="history-list">
                 <div class="history-item win">
-                    <span class="status">Победа</span>
+                    <div class="history-meta">
+                        <span class="status-badge">Победа</span>
+                        <span class="date">Сегодня, 18:30</span>
+                    </div>
                     <span class="opponent">vs Enemy_Team</span>
-                    <span class="date">Сегодня, 18:30</span>
                 </div>
                 <div class="history-item lose">
-                    <span class="status">Поражение</span>
+                    <div class="history-meta">
+                        <span class="status-badge">Поражение</span>
+                        <span class="date">Вчера, 21:15</span>
+                    </div>
                     <span class="opponent">vs AlphaSquad</span>
-                    <span class="date">Вчера, 21:15</span>
                 </div>
             </div>
         </section>
 
         <section id="lobby-screen" class="screen">
             <h2>Игровой центр</h2>
-        
-            <div class="lobby-actions">
-                <button class="btn btn-primary" onclick="createLobby()">➕ Создать лобби</button>
+            
+            <div class="lobby-setup">
+                <button class="btn btn-primary" onclick="createLobby()">➕ Создать новое лобби</button>
                 <div class="join-group">
                     <input type="text" id="lobby-code" placeholder="Код лобби">
                     <button class="btn btn-secondary" onclick="joinLobby()">Войти по коду</button>
@@ -100,17 +111,17 @@
 
             <div id="active-lobby" class="active-lobby-box">
                 <div class="lobby-header">
-                    <h3>Лобби #⭐<span id="current-lobby-id">12345</span></h3>
-                    <button class="btn btn-danger" onclick="leaveLobby()">❌ Выйти из лобби</button>
+                    <h3>Комната: <span class="highlight">#12345</span></h3>
+                    <button class="btn btn-danger" onclick="leaveLobby()">Покинуть</button>
                 </div>
 
-                <div class="lobby-content">
+                <div class="lobby-grid">
                     <div class="players-list">
-                        <h4>Игроки в комнате:</h4>
+                        <h4>Игроки в сети:</h4>
                         <ul>
-                            <li>Player_1 (Создатель) ⭐</li>
-                            <li>Guest_452 🟢</li>
-                            <li class="empty-slot">Ожидание игрока...</li>
+                            <li class="host">Player_1 <span class="crown">👑</span></li>
+                            <li class="ready">Guest_452 <span class="dot"></span></li>
+                            <li class="empty">Ожидание игрока...</li>
                         </ul>
                     </div>
 
@@ -124,18 +135,30 @@
     </main>
 
     <script>
-        function switchScreen(screenId) {
+        function switchScreen(screenId, clickedButton) {
             document.querySelectorAll('.screen').forEach(screen => {
                 screen.classList.add('hidden');
-            }):
+            });
             document.getElementById(screenId).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active-nav');
+            });
+            if(clickedButton) {
+                clickedButton.classList.add('active-nav');
+            }
+
+            document.getElementById('nav-menu').classList.remove('open');
         }
 
-        function createLobby() { alert('Лобби создано!'); }
-        function joinLobby() { alert('Вход в лобби...'); }
-        function leaveLobby() { alert('Вы вышли из лобби.'); }
-        function startBattle() { alert('Бой начинается! Загрузка карты...'); }
+        function toggleMobileMenu() {
+            document.getElementById('nav-menu').classList.toggle('open');
+        }
+
+        function createLobby() { alert('Лобби успешно создано!'); }
+        function joinLobby() { alert('Вы вошли в лобби!'); }
+        function leaveLobby() { alert('Лобби покинуто.'); }
+        function startBattle() { alert('Запуск сессии боя...'); }
     </script>
 </body>
 </html>
-
