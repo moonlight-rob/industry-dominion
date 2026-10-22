@@ -31,8 +31,31 @@
 
     <main class="container">
 
+        <!-- ================= ЭКРАН: АВТОРИЗАЦИЯ (ВХОД И РЕГИСТРАЦИЯ) ================= -->
+        <section id="auth-screen" class="screen hidden">
+            <div class="auth-container">
+                <div class="auth-box">
+                    <h2>Вход в систему</h2>
+                    <div class="form-group">
+                        <input type="text" placeholder="Логин или Email">
+                        <input type="password" placeholder="Пароль">
+                        <button class="btn btn-primary">Войти</button>
+                    </div>
+                </div>
+                <div class="auth-box">
+                    <h2>Регистрация</h2>
+                    <div class="form-group">
+                        <input type="text" placeholder="Придумайте логин">
+                        <input type="email" placeholder="Ваш Email">
+                        <input type="password" placeholder="Придумайте пароль">
+                        <button class="btn btn-success">Создать аккаунт</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- ================= ЭКРАН 1: ГЛАВНОЕ МЕНЮ ================= -->
-        <section id="main-menu-screen" class="screen">
+        <section id="main-menu-screen" class="screen hidden">
             <h2>Главная панель управления</h2>
             <div class="industrial-card" style="text-align: center; padding: 3rem 1rem;">
                 <h1 style="font-family:'Share Tech Mono', monospace; font-size: 2.5rem; color:#da731f; margin-bottom: 1rem;">Добро пожаловать в Dominion</h1>
@@ -74,9 +97,10 @@
                         </select>
                     </div>
                     <br>
-                    <div style="display: flex; gap: 0.5rem;">
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                         <button class="btn btn-success" onclick="saveSettings()">Сохранить параметры</button>
                         <button class="btn btn-danger" onclick="resetSettings()">Сброс настроек</button>
+                        <button class="btn btn-danger" style="background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%); border-color: #ef4444;" onclick="logoutAccount()">🚪 Выйти</button>
                     </div>
                 </div>
 
@@ -193,7 +217,6 @@
                     <button class="btn btn-secondary" style="width: 100%; padding: 1.2rem;" onclick="openServerBrowser()">📡 Найти Игру (Список Лобби)</button>
                 </div>
             </div>
-
             <!-- Браузер серверов (Список лобби) -->
             <div id="lobby-browser-box" style="display: none;">
                 <h3>Доступные тактические терминалы</h3>
@@ -291,7 +314,7 @@
             <h2>Имперский Интендантский Магазин</h2>
             <div class="industrial-card" style="text-align: center; padding: 4rem 1rem;">
                 <span style="font-size: 4rem; color: #da731f;">🔒 Секция Заблокирована</span>
-                <p style="color: #a3968a; margin-top: 1rem;">Торговые баржи еще не прибыли в доки. Магазин рубашек карт, скинов полей и аватарок откроется в следующем обновлении.</p>
+                <p style="color: #a3968a; margin-top: 1rem;">Торговые баржи еще не прибыли в доки. Магазин рубашек карт откроется в следующем обновлении.</p>
             </div>
         </section>
 
@@ -300,7 +323,7 @@
             <h2>Склад Материальных Ценностей</h2>
             <div class="industrial-card" style="text-align: center; padding: 4rem 1rem;">
                 <span style="font-size: 4rem; color: #38bdf8;">⚙️ Склад Пуст</span>
-                <p style="color: #a3968a; margin-top: 1rem;">Ваш личный инвентарь пуст. Здесь будут храниться выигранные скины, заблокированные фракционные аватары и рамки.</p>
+                <p style="color: #a3968a; margin-top: 1rem;">Ваш личный инвентарь пуст. Здесь будут храниться выигранные скины и рамки.</p>
             </div>
         </section>
 
@@ -308,14 +331,12 @@
 
     <!-- ВСТРОЕННАЯ ИСПРАВЛЕННАЯ ЛОГИКА ВЗАИМОДЕЙСТВИЯ (JAVASCRIPT) -->
     <script>
-        // ИМИТАЦИЯ ДАННЫХ ИЗ БАЗЫ ДАННЫХ СЕРВЕРА
         const mockServers = [
             { id: "42152", name: "Железный Кулак [Рейтинг]", host: "CyberBoss", players: "1/2", type: "rank", mods: "none" },
             { id: "88511", name: "Паровые Дюны v3", host: "IronMechanic", players: "1/2", type: "custom", mods: "steam" },
             { id: "10294", name: "Тестовый стенд инженеров", host: "QuantumUser", players: "0/2", type: "custom", mods: "none" }
         ];
 
-        // ДИНАМИЧЕСКОЕ СОСТОЯНИЕ (STATE) КЛИЕНТА
         let appState = {
             user: {
                 username: "Player_1",
@@ -338,14 +359,13 @@
                 textColor: "default",
                 keybinds: { chat: "Enter", start: "Space", reset: "R" }
             },
+            isAuthorized: false,
             selectedLobbyId: null,
             activeLobbyId: null,
             currentlyCapturingKey: null
         };
 
-        // ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
         document.addEventListener('DOMContentLoaded', () => {
-            // Убираем заставку загрузки через 2.5 секунды
             setTimeout(() => {
                 const preloader = document.getElementById('preloader');
                 if (preloader) {
@@ -354,28 +374,79 @@
                 }
             }, 2500);
 
-            // Загрузка сохраненных настроек из локальной памяти браузера (если они есть)
             if (localStorage.getItem('dominion_state')) {
                 const saved = JSON.parse(localStorage.getItem('dominion_state'));
                 appState.user = saved.user || appState.user;
                 appState.settings = saved.settings || appState.settings;
                 appState.friends = saved.friends || appState.friends;
+                appState.isAuthorized = saved.isAuthorized || false;
             }
 
-            // Рендерим и обновляем все интерфейсы системы
             applyPotatoMode();
             applyInterfaceColors();
             syncProfileUI();
             renderFriendsList();
             syncSettingsForm();
+
+            // Входные триггеры кнопок авторизации
+            const loginBtn = document.querySelector('#auth-screen .auth-box:first-child .btn-primary');
+            const registerBtn = document.querySelector('#auth-screen .auth-box:last-child .btn-success');
+
+            if (loginBtn) {
+                loginBtn.addEventListener('click', () => {
+                    const usernameInput = document.querySelector('#auth-screen .auth-box:first-child input[type="text"]');
+                    if (usernameInput && usernameInput.value.trim()) {
+                        appState.user.username = usernameInput.value.trim();
+                        appState.isAuthorized = true;
+                        document.getElementById('nav-menu').style.display = 'flex';
+                        saveToStorage();
+                        syncProfileUI();
+                        alert(`Добро пожаловать, ${appState.user.username}!`);
+                        switchScreen('main-menu-screen');
+                    } else {
+                        alert('Пожалуйста, введите логин для входа.');
+                    }
+                });
+            }
+            if (registerBtn) {
+                registerBtn.addEventListener('click', () => {
+                    const regInput = document.querySelector('#auth-screen .auth-box:last-child input[type="text"]');
+                    if (regInput && regInput.value.trim()) {
+                        appState.user.username = regInput.value.trim();
+                        appState.isAuthorized = true;
+                        document.getElementById('nav-menu').style.display = 'flex';
+                        saveToStorage();
+                        syncProfileUI();
+                        alert(`Аккаунт ${appState.user.username} успешно создан!`);
+                        switchScreen('main-menu-screen');
+                    } else {
+                        alert('Пожалуйста, придумайте логин для регистрации.');
+                    }
+                });
+            }
+
+            // ПРОВЕРКА АВТОРИЗАЦИИ ПРИ СТАРТЕ
+            if (!appState.isAuthorized) {
+                document.getElementById('nav-menu').style.display = 'none';
+                switchScreen('auth-screen');
+            } else {
+                document.getElementById('nav-menu').style.display = 'flex';
+                switchScreen('main-menu-screen');
+            }
         });
 
-        // СБЕРЕЖЕНИЕ СОСТОЯНИЯ В LOCALSTORAGE
         function saveToStorage() {
             localStorage.setItem('dominion_state', JSON.stringify(appState));
         }
 
-        // НАВИГАЦИЯ МЕЖДУ СЕКЦИЯМИ
+        function logoutAccount() {
+            if (confirm("Разорвать соединение с терминалом и выйти из аккаунта?")) {
+                appState.isAuthorized = false;
+                saveToStorage();
+                window.location.reload();
+            }
+        }
+
         function switchScreen(screenId, clickedButton) {
             document.querySelectorAll('.screen').forEach(screen => screen.classList.add('hidden'));
             const target = document.getElementById(screenId);
@@ -391,7 +462,6 @@
             document.getElementById('nav-menu').classList.toggle('open');
         }
 
-        // --- ЛОГИКА НАСТРОЕК ---
         function syncSettingsForm() {
             document.getElementById('setting-potato').value = appState.settings.potatoMode.toString();
             document.getElementById('setting-filter').value = appState.settings.chatFilter.toString();
@@ -402,8 +472,7 @@
         }
 
         function applyPotatoMode() {
-            const isPotato = document.getElementById('setting-potato').value === "true";
-            appState.settings.potatoMode = isPotato;
+            const isPotato = appState.settings.potatoMode;
             if (isPotato) {
                 document.body.classList.add('potato-mode');
             } else {
@@ -412,8 +481,7 @@
         }
 
         function applyInterfaceColors() {
-            const theme = document.getElementById('setting-textcolor').value;
-            appState.settings.textColor = theme;
+            const theme = appState.settings.textColor;
             if (theme === 'amber') {
                 document.body.style.setProperty('--text-main', '#ffb300');
                 document.body.style.color = '#ffb300';
@@ -435,7 +503,6 @@
                 let keyName = e.key === " " ? "Space" : e.key;
                 appState.settings.keybinds[action] = keyName;
                 targetBtn.textContent = keyName;
-                
                 document.removeEventListener('keydown', keyHandler);
                 appState.currentlyCapturingKey = null;
             };
@@ -444,6 +511,10 @@
 
         function saveSettings() {
             appState.settings.chatFilter = document.getElementById('setting-filter').value === "true";
+            appState.settings.potatoMode = document.getElementById('setting-potato').value === "true";
+            appState.settings.textColor = document.getElementById('setting-textcolor').value;
+            applyPotatoMode();
+            applyInterfaceColors();
             saveToStorage();
             alert("Конфигурация бортовых систем успешно сохранена!");
         }
@@ -458,7 +529,6 @@
             }
         }
 
-        // --- ЛОГИКА ПРОФИЛЯ (ЭДИТ) ---
         function syncProfileUI() {
             const nameView = document.getElementById('view-username');
             if (nameView) {
@@ -511,7 +581,6 @@
             alert("Личное дело успешно модифицировано!");
         }
 
-        // --- ЛОГИКА ИГРЫ И СПИСКА ЛОББИ ---
         function startQuickMatch() {
             alert("Инициация протокола быстрой игры... Поиск равных соперников по ELO.");
             gameStateActiveLobby("QUICK");
@@ -580,7 +649,6 @@
             openServerBrowser();
         }
 
-        // --- ЛОГИКА ДРУЗЕЙ ---
         function renderFriendsList() {
             const container = document.getElementById('friends-list-container');
             if (!container) return;
@@ -608,13 +676,7 @@
             const name = input.value.trim();
             if(!name) return;
 
-            appState.friends.push({
-                username: name,
-                elo: 1000,
-                status: "В меню",
-                online: true,
-                favCard: "-"
-            });
+            appState.friends.push({ username: name, elo: 1000, status: "В меню", online: true, favCard: "-" });
             input.value = '';
             saveToStorage();
             renderFriendsList();
@@ -638,10 +700,9 @@
         }
 
         function inviteFriend(name) {
-            alert(`Информационный пакет с приглашением отправлен на terminal игрока ${name}. Ожидание согласия...`);
+            alert(`Информационный пакет с приглашением отправлен на терминал игрока ${name}. Ожидание согласия...`);
         }
 
-        // --- ТАЙМЕР ЗАПУСКА БОЯ ---
         function startBattle() {
             const startBtn = document.querySelector('.btn-start');
             if (!startBtn || startBtn.disabled) return;
@@ -650,7 +711,6 @@
             startBtn.disabled = true;
             startBtn.style.background = 'linear-gradient(180deg, #555 0%, #222 100%)';
             startBtn.style.borderColor = '#444';
-            
             startBtn.textContent = `⚙️ ЗАПУСК ЧЕРЕЗ ${countdown}...`;
 
             const timer = setInterval(() => {
@@ -673,5 +733,3 @@
     </script>
 </body>
 </html>
-
-                        
