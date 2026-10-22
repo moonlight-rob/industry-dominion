@@ -26,6 +26,9 @@
             <button class="nav-btn" onclick="switchScreen('settings-screen', this)">Настройки</button>
             <button class="nav-btn" onclick="switchScreen('shop-screen', this)">Магазин</button>
             <button class="nav-btn" onclick="switchScreen('inventory-screen', this)">Инвентарь</button>
+            <button class="nav-btn" onclick="switchScreen('leaderboard-screen', this)">Лидеры</button>
+<button class="nav-btn" onclick="switchScreen('history-screen', this)">История</button>
+            
         </nav>
     </header>
 
@@ -125,6 +128,54 @@
                 </div>
             </div>
         </section>
+
+        <!-- ================= ЭКРАН: ТАБЛИЦА ЛИДЕРОВ ================= -->
+<section id="leaderboard-screen" class="screen hidden">
+    <h2>Таблица лидеров Империи</h2>
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Место</th>
+                    <th>Оператор</th>
+                    <th>Рейтинг (ELO)</th>
+                    <th>Победы</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="top-player"><td>1</td><td style="color:#da731f; font-weight:bold;">CyberBoss 👑</td><td>2500</td><td>120</td></tr>
+                <tr><td>2</td><td>IronMechanic</td><td>2350</td><td>98</td></tr>
+                <tr><td>3</td><td>QuantumUser</td><td>2100</td><td>84</td></tr>
+                <tr><td>4</td><td>SteamHammer_99</td><td>1850</td><td>72</td></tr>
+                <tr><td>5</td><td>BrassGear</td><td>1620</td><td>55</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- ================= ЭКРАН: ИСТОРИЯ БОЁВ ================= -->
+<section id="history-screen" class="screen hidden">
+    <h2>Архив Боевых Столкновений</h2>
+    <div class="friends-layout">
+        <!-- Список боёв слева -->
+        <div class="industrial-card">
+            <h3>Последние сессии</h3><br>
+            <div class="history-list" id="history-list-container">
+                <!-- Заполняется динамически через JS -->
+            </div>
+        </div>
+
+        <!-- Детализация боя справа -->
+        <div class="industrial-card" id="match-inspect-box">
+            <h3>Телеметрия сражения</h3><br>
+            <div style="color: #64748b; text-align: center; padding: 3rem 1rem;">
+                <span style="font-size: 3rem;">📊</span>
+                <p style="margin-top: 1rem;">Выберите боевую сессию из списка слева для расшифровки логов, раундов и просмотра участников.</p>
+            </div>
+        </div>
+    </div>
+</section>
+        
 
         <!-- ================= ЭКРАН 3: ПРОФИЛЬ + РЕДАКТОР ================= -->
         <section id="profile-screen" class="screen hidden">
@@ -331,6 +382,120 @@
 
     <!-- ВСТРОЕННАЯ ИСПРАВЛЕННАЯ ЛОГИКА ВЗАИМОДЕЙСТВИЯ (JAVASCRIPT) -->
     <script>
+        // --- ИМИТАЦИЯ ДАННЫХ ДЛЯ ИСТОРИИ БОЕВ ---
+const mockMatches = [
+    {
+        id: "M-9921",
+        result: "win",
+        opponent: "CyberBoss",
+        date: "Сегодня, 18:30",
+        duration: "14 мин 20 сек",
+        rounds: "3 - 1",
+        xpGained: "+150 XP",
+        eloChange: "+25 ELO",
+        details: "Превосходство по давлению пара в финальном раунде. Уничтожено доменных печей врага: 3."
+    },
+    {
+        id: "M-8412",
+        result: "lose",
+        opponent: "IronMechanic",
+        date: "Вчера, 21:15",
+        duration: "22 мин 05 сек",
+        rounds: "1 - 3",
+        xpGained: "+45 XP",
+        eloChange: "-18 ELO",
+        details: "Критический перегрев котлов на 12-м ходу. Вражеская сборка 'Заводской Пресс' заблокировала раздачу карт."
+    }
+];
+
+// Автоматический вызов рендера истории при загрузке страницы
+document.addEventListener('DOMContentLoaded', () => {
+    renderHistoryList();
+});
+
+// Генерация списка матчей
+function renderHistoryList() {
+    const container = document.getElementById('history-list-container');
+    if (!container) return;
+    container.innerHTML = '';
+
+    mockMatches.forEach((match, index) => {
+        const item = document.createElement('div');
+        item.className = `history-item ${match.result}`;
+        item.style.cursor = 'pointer';
+        item.style.marginBottom = '0.5rem';
+        item.onclick = () => inspectMatch(index);
+        
+        item.innerHTML = `
+            <div class="history-meta">
+                <span class="status-badge">${match.result === 'win' ? 'Победа' : 'Поражение'}</span>
+                <span class="date">${match.date}</span>
+            </div>
+            <span class="opponent" style="font-weight:bold;">vs ${match.opponent}</span>
+        `;
+        container.appendChild(item);
+    });
+}
+
+// Детальный просмотр боя с возможностью перехода в профиль
+function inspectMatch(index) {
+    const match = mockMatches[index];
+    const inspectBox = document.getElementById('match-inspect-box');
+    if (!inspectBox) return;
+
+    // Ищем индекс противника в нашем массиве друзей, чтобы можно было открыть его профиль
+    const friendIndex = appState.friends.findIndex(f => f.username === match.opponent);
+
+    inspectBox.innerHTML = `
+        <h3>Детализация Сессии ${match.id}</h3><br>
+        <div class="stat-box" style="margin-bottom:0.5rem; border-left-color: ${match.result === 'win' ? '#38bdf8' : '#da731f'}">
+            <label>Итог столкновения</label>
+            <div class="value" style="color: ${match.result === 'win' ? '#38bdf8' : '#da731f'}">
+                ${match.result === 'win' ? 'ПОЛНЫЙ ТРИУМФ' : 'ПРОШУ ПЕРЕГРУЗКУ'}
+            </div>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-box"><label>Время боя</label><div class="value" style="font-size:1rem;">${match.duration}</div></div>
+            <div class="stat-box"><label>Счет раундов</label><div class="value" style="font-size:1rem;">${match.rounds}</div></div>
+            <div class="stat-box"><label>Получено опыта</label><div class="value" style="font-size:1rem; color:#4ade80;">${match.xpGained}</div></div>
+            <div class="stat-box"><label>Изменение рейтинга</label><div class="value" style="font-size:1rem; color:${match.result === 'win' ? '#4ade80' : '#f87171'};">${match.eloChange}</div></div>
+        </div>
+        <br>
+        <div class="stat-box" style="margin-bottom:1rem;"><label>Рапорт тактического бортового самописца</label>
+            <p style="font-size:0.9rem; color:#a3968a; margin-top:5px; line-height:1.4;">${match.details}</p>
+        </div>
+        
+        <button class="btn btn-primary" style="width:100%;" onclick="viewOpponentFromHistory(${friendIndex}, '${match.opponent}')">
+            🔎 Просканировать профиль противника (${match.opponent})
+        </button>
+    `;
+}
+
+// Переход в профиль противника из истории
+function viewOpponentFromHistory(friendIndex, opponentName) {
+    if (friendIndex !== -1) {
+        // Если противник есть в списке наших контактов, переключаем на экран друзей и инспектируем его
+        switchScreen('friends-screen');
+        inspectFriend(friendIndex);
+    } else {
+        // Если его нет в друзьях, симулируем быстрое сканирование базы данных
+        switchScreen('friends-screen');
+        const inspectBox = document.getElementById('friend-inspect-box');
+        if (inspectBox) {
+            inspectBox.innerHTML = `
+                <h3>Удаленное сканирование: ${opponentName}</h3><br>
+                <div class="stat-box" style="margin-bottom:0.5rem;"><label>Статус сети</label><div class="value">🔴 Вне зоны покрытия радаров</div></div>
+                <div class="stats-grid">
+                    <div class="stat-box"><label>Текущий Рейтинг ELO</label><div class="value">2250</div></div>
+                    <div class="stat-box"><label>Любимая Карта</label><div class="value">Паровая Турбина</div></div>
+                </div>
+                <br>
+                <p style="font-size:0.8rem; color:#64748b; text-align:center;">* Этот оператор не состоит в вашем списке радиоконтактов.</p>
+            `;
+        }
+    }
+}
+        
         const mockServers = [
             { id: "42152", name: "Железный Кулак [Рейтинг]", host: "CyberBoss", players: "1/2", type: "rank", mods: "none" },
             { id: "88511", name: "Паровые Дюны v3", host: "IronMechanic", players: "1/2", type: "custom", mods: "steam" },
