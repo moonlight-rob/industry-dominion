@@ -3,128 +3,255 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Industry Dominion - Главное меню</title>
+    <title>Industry Dominion - Игровой Клиент</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
+    <!-- ЗАСТАВКА ЗАГРУЗКИ (PRELOADER) -->
+    <div id="preloader">
+        <div class="loader-logo">INDUSTRY DOMINION</div>
+        <div class="loader-bar"><div class="loader-progress"></div></div>
+    </div>
+
+    <!-- ПРИБОРНАЯ ПАНЕЛЬ НАВИГАЦИИ -->
     <header class="main-header">
-        <div class="logo">Industry Dominion</div>
+        <div class="logo" onclick="switchScreen('main-menu-screen')">Industry Dominion</div>
         <button class="menu-toggle" onclick="toggleMobileMenu()">☰</button>
         <nav class="nav-menu" id="nav-menu">
-            <button class="nav-btn" onclick="switchScreen('auth-screen', this)">Вход</button>
+            <button class="nav-btn active-nav" onclick="switchScreen('main-menu-screen', this)">Главная</button>
+            <button class="nav-btn" onclick="switchScreen('play-screen', this)">Играть</button>
             <button class="nav-btn" onclick="switchScreen('profile-screen', this)">Профиль</button>
-            <button class="nav-btn" onclick="switchScreen('leaderboard-screen', this)">Лидеры</button>
-            <button class="nav-btn" onclick="switchScreen('history-screen', this)">История</button>
-            <button class="nav-btn active-nav" onclick="switchScreen('lobby-screen', this)">Играть</button>
+            <button class="nav-btn" onclick="switchScreen('friends-screen', this)">Друзья</button>
+            <button class="nav-btn" onclick="switchScreen('settings-screen', this)">Настройки</button>
+            <button class="nav-btn" onclick="switchScreen('shop-screen', this)">Магазин</button>
+            <button class="nav-btn" onclick="switchScreen('inventory-screen', this)">Инвентарь</button>
         </nav>
     </header>
 
     <main class="container">
 
-        <section id="auth-screen" class="screen hidden">
-            <div class="auth-container">
-                <div class="auth-box">
-                    <h2>Вход в систему</h2>
-                    <div class="form-group">
-                        <input type="text" placeholder="Логин или Email">
-                        <input type="password" placeholder="Пароль">
-                        <button class="btn btn-primary">Войти</button>
-                    </div>
-                </div>
-                <div class="auth-box">
-                    <h2>Регистрация</h2>
-                    <div class="form-group">
-                        <input type="text" placeholder="Придумайте логин">
-                        <input type="email" placeholder="Ваш Email">
-                        <input type="password" placeholder="Придумайте пароль">
-                        <button class="btn btn-success">Создать аккаунт</button>
-                    </div>
+        <!-- ================= ЭКРАН 1: ГЛАВНОЕ МЕНЮ ================= -->
+        <section id="main-menu-screen" class="screen">
+            <h2>Главная панель управления</h2>
+            <div class="industrial-card" style="text-align: center; padding: 3rem 1rem;">
+                <h1 style="font-family:'Share Tech Mono', monospace; font-size: 2.5rem; color:#da731f; margin-bottom: 1rem;">Добро пожаловать в Dominion</h1>
+                <p style="color:#a3968a; margin-bottom: 2rem;">Индустриальная карточная стратегия в реальном времени. Настройте профиль, соберите колоду и запускайте бой.</p>
+                <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                    <button class="btn btn-primary" style="font-size: 1.2rem; padding: 1rem 2.5rem;" onclick="switchScreen('play-screen')">⚙️ Начать Играть</button>
+                    <button class="btn btn-secondary" onclick="switchScreen('profile-screen')">👤 Мой Профиль</button>
                 </div>
             </div>
         </section>
 
+        <!-- ================= ЭКРАН 2: НАСТРОЙКИ ================= -->
+        <section id="settings-screen" class="screen hidden">
+            <h2>Системные Настройки</h2>
+            <div class="settings-grid">
+                <!-- Левая колонка: Опции -->
+                <div class="industrial-card">
+                    <h3>Параметры Клиента</h3><br>
+                    <div class="form-group">
+                        <label>Графика (Режим Картошки)</label>
+                        <select id="setting-potato" onchange="applyPotatoMode()">
+                            <option value="false">Максимальная (Стимпанк эффекты)</option>
+                            <option value="true">Режим Картошки (Для слабых устройств)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Фильтр нецензурной лексики чата</label>
+                        <select id="setting-filter">
+                            <option value="true">Включен (Строгая цензура)</option>
+                            <option value="false">Выключен (Без ограничений)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Цвет текста интерфейса</label>
+                        <select id="setting-textcolor" onchange="applyInterfaceColors()">
+                            <option value="default">Классический Крем (#e6dfd5)</option>
+                            <option value="amber">Янтарный Неон (#ffb300)</option>
+                            <option value="cyan">Электрический Циан (#00e5ff)</option>
+                        </select>
+                    </div>
+                    <br>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-success" onclick="saveSettings()">Сохранить параметры</button>
+                        <button class="btn btn-danger" onclick="resetSettings()">Сброс настроек</button>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Управление клавишами -->
+                <div class="industrial-card">
+                    <h3>Назначение Кнопок (Бинды)</h3><br>
+                    <div class="keybind-list">
+                        <div class="keybind-item">
+                            <span>Открыть чат лобби</span>
+                            <div class="key-capture-btn" id="bind-chat" onclick="captureKey('chat')">Enter</div>
+                        </div>
+                        <div class="keybind-item">
+                            <span>Быстрый старт боя</span>
+                            <div class="key-capture-btn" id="bind-start" onclick="captureKey('start')">Space</div>
+                        </div>
+                        <div class="keybind-item">
+                            <span>Сбросить карты на поле</span>
+                            <div class="key-capture-btn" id="bind-reset" onclick="captureKey('reset')">R</div>
+                        </div>
+                    </div>
+                    <p style="font-size: 0.75rem; color:#64748b; margin-top: 1rem;">* Кликните по кнопке бинда и нажмите любую клавишу на клавиатуре.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ЭКРАН 3: ПРОФИЛЬ + РЕДАКТОР ================= -->
         <section id="profile-screen" class="screen hidden">
-            <h2>Профиль игрока</h2>
-            <div class="profile-card">
-                <div class="avatar">⚙️</div>
-                <div class="profile-info">
-                    <h3>Игрок: <span class="highlight" id="username">Player_1</span></h3>
-                    <p>Ранг: <span>Главный инженер</span></p>
-                    <p>Матчи: <span>42</span></p>
-                    <p>Победы: <span class="text-win">65%</span></p>
-                </div>
-            </div>
-        </section>
-
-        <section id="leaderboard-screen" class="screen hidden">
-            <h2>Таблица лидеров</h2>
-            <div class="table-wrapper">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Место</th>
-                            <th>Игрок</th>
-                            <th>Рейтинг</th>
-                            <th>Победы</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr class="top-player"><td>1</td><td>CyberBoss</td><td>2500</td><td>120</td></tr>
-                        <tr><td>2</td><td>IronMechanic</td><td>2350</td><td>98</td></tr>
-                        <tr><td>3</td><td>QuantumUser</td><td>2100</td><td>84</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <section id="history-screen" class="screen hidden">
-            <h2>История боёв</h2>
-            <div class="history-list">
-                <div class="history-item win">
-                    <div class="history-meta">
-                        <span class="status-badge">Победа</span>
-                        <span class="date">Сегодня, 18:30</span>
+            <h2>Личное Дело Оператора</h2>
+            <div class="profile-layout">
+                <!-- Слева: Просмотр -->
+                <div class="industrial-card">
+                    <div class="profile-avatar-container">
+                        <div class="avatar-frame frame-none" id="view-frame">
+                            <div class="avatar-view" id="view-avatar">⚙️</div>
+                        </div>
+                        <h3 id="view-username" style="font-size: 1.4rem;">Player_1</h3>
+                        <div class="profile-badges" id="view-badges">
+                            <div class="badge-slot">🎖️</div>
+                            <div class="badge-slot">🛠️</div>
+                        </div>
                     </div>
-                    <span class="opponent">vs Enemy_Team</span>
-                </div>
-                <div class="history-item lose">
-                    <div class="history-meta">
-                        <span class="status-badge">Поражение</span>
-                        <span class="date">Вчера, 21:15</span>
+                    <br>
+                    <div class="stats-grid">
+                        <div class="stat-box"><label>Рейтинг ELO</label><div class="value" id="view-elo">1500</div></div>
+                        <div class="stat-box"><label>Тег игрока</label><div class="value" id="view-tag">#DOM1</div></div>
+                        <div class="stat-box"><label>Всего матчей</label><div class="value">42</div></div>
+                        <div class="stat-box"><label>Победы</label><div class="value" style="color:#4ade80;">27 (64%)</div></div>
+                        <div class="stat-box" style="grid-column: span 2;"><label>Любимая карта</label><div class="value" id="view-favcard">-</div></div>
                     </div>
-                    <span class="opponent">vs AlphaSquad</span>
+                    <br>
+                    <div class="stat-box" style="margin-bottom: 0.5rem;"><label>Активная колода</label><div class="value" style="font-size:1rem; color:#38bdf8;">Заводской Пресс v2</div></div>
+                    <div class="stat-box"><label>Рубашка карт</label><div class="value" style="font-size:1rem; color:#b56931;">Ржавая Медь (Базовая)</div></div>
+                </div>
+
+                <!-- Справа: Редактирование (Эдит Профиля) -->
+                <div class="industrial-card">
+                    <h3>Модификация Личных Данных</h3><br>
+                    <div class="form-group">
+                        <label>Позывной (Никнейм)</label>
+                        <input type="text" id="edit-username" value="Player_1">
+                    </div>
+                    <div class="form-group">
+                        <label>Цвет позывного</label>
+                        <select id="edit-namecolor">
+                            <option value="#e6dfd5">Стандартный белый</option>
+                            <option value="#da731f">Огненно-оранжевый</option>
+                            <option value="#38bdf8">Энергетический синий</option>
+                            <option value="#a855f7">Пурпурный эпик</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Эмблема профиля (Аватарка)</label>
+                        <select id="edit-avatar">
+                            <option value="⚙️">⚙️ Шестерня</option>
+                            <option value="👤">👤 Оператор</option>
+                            <option value="🌋">🌋 Доменная Печь</option>
+                            <option value="🚀">🚀 Паровой Двигатель</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Гербовая Рамка</label>
+                        <select id="edit-frame">
+                            <option value="frame-none">Без рамки</option>
+                            <option value="frame-copper">Медная рамка (Новичок)</option>
+                            <option value="frame-steel">Стальная пластина (Ветеран)</option>
+                            <option value="frame-gold">Золотая Латунь (Легенда)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Достижения на витрину (Выбрать 3 знака)</label>
+                        <div style="display: flex; gap: 0.5rem; margin-top: 0.2rem;">
+                            <input type="checkbox" class="badge-check" value="🎖️" checked> 🎖️ Чемпион
+                            <input type="checkbox" class="badge-check" value="🛠️" checked> 🛠️ Слесарь
+                            <input type="checkbox" class="badge-check" value="🔥"> 🔥 Серия побед
+                            <input type="checkbox" class="badge-check" value="⚡"> ⚡ Молниеносный
+                        </div>
+                    </div>
+                    <br>
+                    <button class="btn btn-primary" onclick="saveProfileChanges()">Применить кастомизацию</button>
                 </div>
             </div>
         </section>
 
-        <section id="lobby-screen" class="screen">
-            <h2>Игровой центр</h2>
-            
-            <div class="lobby-setup">
-                <button class="btn btn-primary" onclick="createLobby()">➕ Создать новое лобби</button>
-                <div class="join-group">
-                    <input type="text" id="lobby-code" placeholder="Код лобби">
-                    <button class="btn btn-secondary" onclick="joinLobby()">Войти по коду</button>
+        <!-- ================= ЭКРАН 4: ИГРАТЬ И ПОИСК ЛОББИ ================= -->
+        <section id="play-screen" class="screen hidden">
+            <h2>Центр Развертывания Боевых Действий</h2>
+            <div class="play-modes">
+                <div class="industrial-card" style="text-align: center;">
+                    <h3>Автоматический подбор</h3><br>
+                    <button class="btn btn-primary" style="width: 100%; padding: 1.2rem;" onclick="startQuickMatch()">🚀 Быстрая Игра (Случайный Бой)</button>
+                </div>
+                <div class="industrial-card" style="text-align: center;">
+                    <h3>Ручной поиск терминалов</h3><br>
+                    <button class="btn btn-secondary" style="width: 100%; padding: 1.2rem;" onclick="openServerBrowser()">📡 Найти Игру (Список Лобби)</button>
                 </div>
             </div>
 
-            <div id="active-lobby" class="active-lobby-box">
+            <!-- Браузер серверов (Список лобби) -->
+            <div id="lobby-browser-box" style="display: none;">
+                <h3>Доступные тактические терминалы</h3>
+                <div class="lobby-filter-bar">
+                    <div class="form-group" style="margin:0;">
+                        <label>Режим игры</label>
+                        <select id="filter-type">
+                            <option value="all">Все режимы</option>
+                            <option value="rank">Рейтинговый (ELO)</option>
+                            <option value="custom">Обычный бой</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin:0;">
+                        <label>Модификаторы</label>
+                        <select id="filter-mods">
+                            <option value="all">Любые</option>
+                            <option value="none">Без модификаторов</option>
+                            <option value="steam">Паровая перегрузка (+Урон)</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-secondary" onclick="refreshLobbyList()">🔄 Обновить список</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Имя Лобби</th>
+                                <th>Создатель</th>
+                                <th>Игроки</th>
+                                <th>Режим</th>
+                                <th>Модификаторы</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lobby-table-body">
+                            <!-- Заполняется динамически через JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <br>
+                <button class="btn btn-success" id="join-selected-btn" disabled onclick="joinSelectedServer()">Присоединиться к выбранному лобби</button>
+            </div>
+
+            <!-- Окно активного лобби, куда зашли -->
+            <div id="active-lobby" class="active-lobby-box" style="display: none;">
                 <div class="lobby-header">
-                    <h3>Комната: <span class="highlight" id="current-lobby-id">#12345</span></h3>
+                    <h3>Комната: <span class="highlight" id="current-lobby-id">#00000</span></h3>
                     <button class="btn btn-danger" onclick="leaveLobby()">Покинуть</button>
                 </div>
-
                 <div class="lobby-grid">
                     <div class="players-list">
-                        <h4>Игроки в сети:</h4>
+                        <h4>Операторы в сети:</h4>
                         <ul>
                             <li class="host">Player_1 <span class="crown">👑</span></li>
                             <li class="ready">Guest_452 <span class="dot"></span></li>
                             <li class="empty">Ожидание игрока...</li>
                         </ul>
                     </div>
-
                     <div class="start-controls">
                         <button class="btn btn-start" onclick="startBattle()">⚔️ НАЧАТЬ БОЙ</button>
                     </div>
@@ -132,144 +259,389 @@
             </div>
         </section>
 
+        <!-- ================= ЭКРАН 5: КОММУТАТОР ДРУЗЕЙ ================= -->
+        <section id="friends-screen" class="screen hidden">
+            <h2>Коммутатор Списка Контактов</h2>
+            <div class="friends-layout">
+                <div class="industrial-card">
+                    <h3>Добавить Оператора</h3><br>
+                    <div class="friend-add-box">
+                        <input type="text" id="friend-name-input" placeholder="Позывной друга...">
+                        <button class="btn btn-primary" onclick="addNewFriend()">Добавить</button>
+                    </div>
+                    <br>
+                    <h3>Ваши контакты</h3><br>
+                    <div class="friends-scroll" id="friends-list-container">
+                        <!-- Заполняется динамически через JS -->
+                    </div>
+                </div>
+
+                <div class="industrial-card" id="friend-inspect-box">
+                    <h3>Инспекция Профиля</h3><br>
+                    <div style="color: #64748b; text-align: center; padding: 3rem 1rem;">
+                        <span style="font-size: 3rem;">📡</span>
+                        <p style="margin-top: 1rem;">Выберите друга из списка слева для удаленного сканирования параметров ELO и достижений.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= ЭКРАН 6: МАГАЗИН ================= -->
+        <section id="shop-screen" class="screen hidden">
+            <h2>Имперский Интендантский Магазин</h2>
+            <div class="industrial-card" style="text-align: center; padding: 4rem 1rem;">
+                <span style="font-size: 4rem; color: #da731f;">🔒 Секция Заблокирована</span>
+                <p style="color: #a3968a; margin-top: 1rem;">Торговые баржи еще не прибыли в доки. Магазин рубашек карт, скинов полей и аватарок откроется в следующем обновлении.</p>
+            </div>
+        </section>
+
+        <!-- ================= ЭКРАН 7: ИНВЕНТАРЬ ================= -->
+        <section id="inventory-screen" class="screen hidden">
+            <h2>Склад Материальных Ценностей</h2>
+            <div class="industrial-card" style="text-align: center; padding: 4rem 1rem;">
+                <span style="font-size: 4rem; color: #38bdf8;">⚙️ Склад Пуст</span>
+                <p style="color: #a3968a; margin-top: 1rem;">Ваш личный инвентарь пуст. Здесь будут храниться выигранные скины, заблокированные фракционные аватары и рамки.</p>
+            </div>
+        </section>
+
     </main>
 
+    <!-- ВСТРОЕННАЯ ИСПРАВЛЕННАЯ ЛОГИКА ВЗАИМОДЕЙСТВИЯ (JAVASCRIPT) -->
     <script>
-        const gameState = {
-            currentUser: "Player_1",
-            isAuthorized: false,
-            activeLobby: null,
-            playersInLobby: []
+        // ИМИТАЦИЯ ДАННЫХ ИЗ БАЗЫ ДАННЫХ СЕРВЕРА
+        const mockServers = [
+            { id: "42152", name: "Железный Кулак [Рейтинг]", host: "CyberBoss", players: "1/2", type: "rank", mods: "none" },
+            { id: "88511", name: "Паровые Дюны v3", host: "IronMechanic", players: "1/2", type: "custom", mods: "steam" },
+            { id: "10294", name: "Тестовый стенд инженеров", host: "QuantumUser", players: "0/2", type: "custom", mods: "none" }
+        ];
+
+        // ДИНАМИЧЕСКОЕ СОСТОЯНИЕ (STATE) КЛИЕНТА
+        let appState = {
+            user: {
+                username: "Player_1",
+                nameColor: "#e6dfd5",
+                avatar: "⚙️",
+                frame: "frame-none",
+                elo: 1500,
+                tag: "#DOM1",
+                badges: ["🎖️", "🛠️"],
+                favCard: "-"
+            },
+            friends: [
+                { username: "CyberBoss", elo: 2500, status: "В бою", online: true, favCard: "Паровая Пушка" },
+                { username: "IronMechanic", elo: 2350, status: "В меню", online: true, favCard: "Доменная Печь" },
+                { username: "QuantumUser", elo: 2100, status: "Оффлайн", online: false, favCard: "-" }
+            ],
+            settings: {
+                potatoMode: false,
+                chatFilter: true,
+                textColor: "default",
+                keybinds: { chat: "Enter", start: "Space", reset: "R" }
+            },
+            selectedLobbyId: null,
+            activeLobbyId: null,
+            currentlyCapturingKey: null
         };
 
+        // ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
+        document.addEventListener('DOMContentLoaded', () => {
+            // Убираем заставку загрузки через 2.5 секунды
+            setTimeout(() => {
+                const preloader = document.getElementById('preloader');
+                if (preloader) {
+                    preloader.style.opacity = '0';
+                    preloader.style.visibility = 'hidden';
+                }
+            }, 2500);
+
+            // Загрузка сохраненных настроек из локальной памяти браузера (если они есть)
+            if (localStorage.getItem('dominion_state')) {
+                const saved = JSON.parse(localStorage.getItem('dominion_state'));
+                appState.user = saved.user || appState.user;
+                appState.settings = saved.settings || appState.settings;
+                appState.friends = saved.friends || appState.friends;
+            }
+
+            // Рендерим и обновляем все интерфейсы системы
+            applyPotatoMode();
+            applyInterfaceColors();
+            syncProfileUI();
+            renderFriendsList();
+            syncSettingsForm();
+        });
+
+        // СБЕРЕЖЕНИЕ СОСТОЯНИЯ В LOCALSTORAGE
+        function saveToStorage() {
+            localStorage.setItem('dominion_state', JSON.stringify(appState));
+        }
+
+        // НАВИГАЦИЯ МЕЖДУ СЕКЦИЯМИ
         function switchScreen(screenId, clickedButton) {
-            document.querySelectorAll('.screen').forEach(screen => {
-                screen.classList.add('hidden');
-            });
+            document.querySelectorAll('.screen').forEach(screen => screen.classList.add('hidden'));
+            const target = document.getElementById(screenId);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active-nav'));
+            if (clickedButton) clickedButton.classList.add('active-nav');
             
-            const targetScreen = document.getElementById(screenId);
-            if (targetScreen) {
-                targetScreen.classList.remove('hidden');
-            }
-
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                btn.classList.remove('active-nav');
-            });
-
-            if (clickedButton) {
-                clickedButton.classList.add('active-nav');
-            }
-
-            const navMenu = document.getElementById('nav-menu');
-            if (navMenu) {
-                navMenu.classList.remove('open');
-            }
+            document.getElementById('nav-menu').classList.remove('open');
         }
 
         function toggleMobileMenu() {
-            const navMenu = document.getElementById('nav-menu');
-            if (navMenu) {
-                navMenu.classList.toggle('open');
+            document.getElementById('nav-menu').classList.toggle('open');
+        }
+
+        // --- ЛОГИКА НАСТРОЕК ---
+        function syncSettingsForm() {
+            document.getElementById('setting-potato').value = appState.settings.potatoMode.toString();
+            document.getElementById('setting-filter').value = appState.settings.chatFilter.toString();
+            document.getElementById('setting-textcolor').value = appState.settings.textColor;
+            document.getElementById('bind-chat').textContent = appState.settings.keybinds.chat;
+            document.getElementById('bind-start').textContent = appState.settings.keybinds.start;
+            document.getElementById('bind-reset').textContent = appState.settings.keybinds.reset;
+        }
+
+        function applyPotatoMode() {
+            const isPotato = document.getElementById('setting-potato').value === "true";
+            appState.settings.potatoMode = isPotato;
+            if (isPotato) {
+                document.body.classList.add('potato-mode');
+            } else {
+                document.body.classList.remove('potato-mode');
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const loginBtn = document.querySelector('#auth-screen .auth-box:first-child .btn-primary');
-            const registerBtn = document.querySelector('#auth-screen .auth-box:last-child .btn-success');
-
-            if (loginBtn) {
-                loginBtn.addEventListener('click', () => {
-                    const usernameInput = document.querySelector('#auth-screen .auth-box:first-child input[type="text"]');
-                    
-                    if (usernameInput && usernameInput.value.trim()) {
-                        gameState.currentUser = usernameInput.value.trim();
-                        gameState.isAuthorized = true;
-                        updateProfileUI();
-                        alert(`Добро пожаловать, ${gameState.currentUser}!`);
-                        switchScreen('profile-screen');
-                    } else {
-                        alert('Пожалуйста, введите логин для входа.');
-                    }
-                });
+        function applyInterfaceColors() {
+            const theme = document.getElementById('setting-textcolor').value;
+            appState.settings.textColor = theme;
+            if (theme === 'amber') {
+                document.body.style.setProperty('--text-main', '#ffb300');
+                document.body.style.color = '#ffb300';
+            } else if (theme === 'cyan') {
+                document.body.style.setProperty('--text-main', '#00e5ff');
+                document.body.style.color = '#00e5ff';
+            } else {
+                document.body.style.color = '#e6dfd5';
             }
+        }
 
-            if (registerBtn) {
-                registerBtn.addEventListener('click', () => {
-                    const regInput = document.querySelector('#auth-screen .auth-box:last-child input[type="text"]');
-                    
-                    if (regInput && regInput.value.trim()) {
-                        gameState.currentUser = regInput.value.trim();
-                        gameState.isAuthorized = true;
-                        updateProfileUI();
-                        alert(`Аккаунт ${gameState.currentUser} успешно создан!`);
-                        switchScreen('profile-screen');
-                    } else {
-                        alert('Пожалуйста, придумайте логин для регистрации.');
-                    }
-                });
-            }
+        function captureKey(action) {
+            appState.currentlyCapturingKey = action;
+            const targetBtn = document.getElementById(`bind-${action}`);
+            targetBtn.textContent = "[Нажмите клавишу]";
             
-            renderLobby();
-        });
-
-        function updateProfileUI() {
-            const profileNameSpan = document.getElementById('username');
-            if (profileNameSpan) {
-                profileNameSpan.textContent = gameState.currentUser;
-            }
-            const hostLi = document.querySelector('.players-list .host');
-            if (hostLi) {
-                hostLi.innerHTML = `${gameState.currentUser} <span class="crown">👑</span>`;
-            }
+            const keyHandler = (e) => {
+                e.preventDefault();
+                let keyName = e.key === " " ? "Space" : e.key;
+                appState.settings.keybinds[action] = keyName;
+                targetBtn.textContent = keyName;
+                
+                document.removeEventListener('keydown', keyHandler);
+                appState.currentlyCapturingKey = null;
+            };
+            document.addEventListener('keydown', keyHandler);
         }
 
-        function generateLobbyCode() {
-            return Math.floor(10000 + Math.random() * 90000).toString();
+        function saveSettings() {
+            appState.settings.chatFilter = document.getElementById('setting-filter').value === "true";
+            saveToStorage();
+            alert("Конфигурация бортовых систем успешно сохранена!");
         }
 
-        function renderLobby() {
-            const activeLobbyBox = document.getElementById('active-lobby');
-            const lobbySetup = document.querySelector('.lobby-setup');
-            const currentLobbyIdSpan = document.getElementById('current-lobby-id');
-
-            if (gameState.activeLobby) {
-                if (activeLobbyBox) activeLobbyBox.style.display = 'block';
-                if (lobbySetup) lobbySetup.style.display = 'none';
-                if (currentLobbyIdSpan) currentLobbyIdSpan.textContent = `#${gameState.activeLobby}`;
-            } else {
-                if (activeLobbyBox) activeLobbyBox.style.display = 'none';
-                if (lobbySetup) lobbySetup.style.display = 'flex';
+        function resetSettings() {
+            if(confirm("Сбросить все настройки на заводские параметры?")) {
+                appState.settings = { potatoMode: false, chatFilter: true, textColor: "default", keybinds: { chat: "Enter", start: "Space", reset: "R" } };
+                syncSettingsForm();
+                applyPotatoMode();
+                applyInterfaceColors();
+                saveToStorage();
             }
         }
 
-        function createLobby() {
-            gameState.activeLobby = generateLobbyCode();
-            gameState.playersInLobby = [gameState.currentUser, "Guest_452"];
-            renderLobby();
+        // --- ЛОГИКА ПРОФИЛЯ (ЭДИТ) ---
+        function syncProfileUI() {
+            const nameView = document.getElementById('view-username');
+            if (nameView) {
+                nameView.textContent = appState.user.username;
+                nameView.style.color = appState.user.nameColor;
+            }
+            document.getElementById('view-avatar').textContent = appState.user.avatar;
+            document.getElementById('view-elo').textContent = appState.user.elo;
+            document.getElementById('view-tag').textContent = appState.user.tag;
+            document.getElementById('view-favcard').textContent = appState.user.favCard;
+
+            const frame = document.getElementById('view-frame');
+            if (frame) frame.className = `avatar-frame ${appState.user.frame}`;
+
+            const badgeContainer = document.getElementById('view-badges');
+            if (badgeContainer) {
+                badgeContainer.innerHTML = '';
+                appState.user.badges.forEach(b => {
+                    badgeContainer.innerHTML += `<div class="badge-slot">${b}</div>`;
+                });
+            }
+
+            document.getElementById('edit-username').value = appState.user.username;
+            document.getElementById('edit-namecolor').value = appState.user.nameColor;
+            document.getElementById('edit-avatar').value = appState.user.avatar;
+            document.getElementById('edit-frame').value = appState.user.frame;
         }
 
-        function joinLobby() {
-            const codeInput = document.getElementById('lobby-code');
-            const code = codeInput ? codeInput.value.trim() : "";
+        function saveProfileChanges() {
+            const newName = document.getElementById('edit-username').value.trim();
+            if (!newName) return alert("Позывной не может быть пустым!");
 
-            if (code.length >= 4) {
-                gameState.activeLobby = code;
-                gameState.playersInLobby = [gameState.currentUser, "Guest_452"];
-                renderLobby();
-                if (codeInput) codeInput.value = ""; 
-            } else {
-                alert('Пожалуйста, введите корректный код комнаты (минимум 4 знака).');
+            appState.user.username = newName;
+            appState.user.nameColor = document.getElementById('edit-namecolor').value;
+            appState.user.avatar = document.getElementById('edit-avatar').value;
+            appState.user.frame = document.getElementById('edit-frame').value;
+
+            const checks = document.querySelectorAll('.badge-check:checked');
+            appState.user.badges = [];
+            checks.forEach((ch, idx) => {
+                if (idx < 4) appState.user.badges.push(ch.value);
+            });
+
+            if (appState.user.favCard === "-") {
+                appState.user.favCard = "Паровой Молот";
+            }
+
+            saveToStorage();
+            syncProfileUI();
+            alert("Личное дело успешно модифицировано!");
+        }
+
+        // --- ЛОГИКА ИГРЫ И СПИСКА ЛОББИ ---
+        function startQuickMatch() {
+            alert("Инициация протокола быстрой игры... Поиск равных соперников по ELO.");
+            gameStateActiveLobby("QUICK");
+        }
+
+        function openServerBrowser() {
+            document.getElementById('lobby-browser-box').style.display = 'block';
+            document.getElementById('active-lobby').style.display = 'none';
+            refreshLobbyList();
+        }
+
+        function refreshLobbyList() {
+            const tbody = document.getElementById('lobby-table-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            const modeFilter = document.getElementById('filter-type').value;
+            const modFilter = document.getElementById('filter-mods').value;
+
+            mockServers.forEach(server => {
+                if (modeFilter !== 'all' && server.type !== modeFilter) return;
+                if (modFilter !== 'all' && server.mods !== modFilter) return;
+
+                const row = document.createElement('tr');
+                row.className = 'selectable-row';
+                row.innerHTML = `
+                    <td><b>${server.name}</b></td>
+                    <td>${server.host}</td>
+                    <td>${server.players}</td>
+                    <td>${server.type === 'rank' ? '🏆 Рейтинг' : '⚙️ Обычная'}</td>
+                    <td>${server.mods === 'steam' ? '🔥 Перегрузка' : 'Нет'}</td>
+                `;
+                row.onclick = () => selectLobbyRow(row, server.id);
+                tbody.appendChild(row);
+            });
+        }
+
+        function selectLobbyRow(rowElement, serverId) {
+            document.querySelectorAll('.selectable-row').forEach(r => r.classList.remove('selected-lobby'));
+            rowElement.classList.add('selected-lobby');
+            appState.selectedLobbyId = serverId;
+            document.getElementById('join-selected-btn').disabled = false;
+        }
+
+        function joinSelectedServer() {
+            if(appState.selectedLobbyId) {
+                gameStateActiveLobby(appState.selectedLobbyId);
+            }
+        }
+
+        function gameStateActiveLobby(id) {
+            appState.activeLobbyId = id;
+            document.getElementById('lobby-browser-box').style.display = 'none';
+            document.getElementById('active-lobby').style.display = 'block';
+            document.getElementById('current-lobby-id').textContent = `#${id}`;
+            
+            const hostElement = document.querySelector('.players-list .host');
+            if (hostElement) {
+                hostElement.innerHTML = `${appState.user.username} <span class="crown">👑</span>`;
             }
         }
 
         function leaveLobby() {
-            if (confirm('Вы уверены, что хотите покинуть текущую комнату лобби?')) {
-                gameState.activeLobby = null;
-                gameState.playersInLobby = [];
-                renderLobby();
-            }
+            appState.activeLobbyId = null;
+            document.getElementById('active-lobby').style.display = 'none';
+            openServerBrowser();
         }
 
+        // --- ЛОГИКА ДРУЗЕЙ ---
+        function renderFriendsList() {
+            const container = document.getElementById('friends-list-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            appState.friends.forEach((friend, index) => {
+                const item = document.createElement('div');
+                item.className = `friend-card-item ${friend.online ? '' : 'offline'}`;
+                item.innerHTML = `
+                    <div class="friend-info-mini">
+                        <h4>${friend.username}</h4>
+                        <span>${friend.online ? '🟢 ' + friend.status : '🔴 Оффлайн'} | ELO: ${friend.elo}</span>
+                    </div>
+                    <div class="friend-actions-btns">
+                        <button class="btn btn-secondary" onclick="inspectFriend(${index})">🔎 Просмотр</button>
+                        ${friend.online && friend.status === 'В меню' ? `<button class="btn btn-success" onclick="inviteFriend('\${friend.username}')">✉️ Позвать</button>` : ''}
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function addNewFriend() {
+            const input = document.getElementById('friend-name-input');
+            const name = input.value.trim();
+            if(!name) return;
+
+            appState.friends.push({
+                username: name,
+                elo: 1000,
+                status: "В меню",
+                online: true,
+                favCard: "-"
+            });
+            input.value = '';
+            saveToStorage();
+            renderFriendsList();
+            alert(`Запрос отправлен! Игрок ${name} добавлен в ваш список радиоконтактов.`);
+        }
+
+        function inspectFriend(index) {
+            const friend = appState.friends[index];
+            const inspectBox = document.getElementById('friend-inspect-box');
+            if (!inspectBox) return;
+            inspectBox.innerHTML = `
+                <h3>Удаленное сканирование: ${friend.username}</h3><br>
+                <div class="stat-box" style="margin-bottom:0.5rem;"><label>Статус сети</label><div class="value">${friend.online ? '🟢 В сети' : '🔴 Не в сети'}</div></div>
+                <div class="stats-grid">
+                    <div class="stat-box"><label>Текущий Рейтинг ELO</label><div class="value">${friend.elo}</div></div>
+                    <div class="stat-box"><label>Любимая Карта</label><div class="value">${friend.favCard}</div></div>
+                </div>
+                <br>
+                <button class="btn btn-secondary" style="width:100%;" onclick="inviteFriend('${friend.username}')" ${!friend.online ? 'disabled' : ''}>Предложить совместную сессию боя</button>
+            `;
+        }
+
+        function inviteFriend(name) {
+            alert(`Информационный пакет с приглашением отправлен на terminal игрока ${name}. Ожидание согласия...`);
+        }
+
+        // --- ТАЙМЕР ЗАПУСКА БОЯ ---
         function startBattle() {
             const startBtn = document.querySelector('.btn-start');
             if (!startBtn || startBtn.disabled) return;
@@ -278,7 +650,6 @@
             startBtn.disabled = true;
             startBtn.style.background = 'linear-gradient(180deg, #555 0%, #222 100%)';
             startBtn.style.borderColor = '#444';
-            startBtn.style.boxShadow = 'none';
             
             startBtn.textContent = `⚙️ ЗАПУСК ЧЕРЕЗ ${countdown}...`;
 
@@ -290,12 +661,11 @@
                     clearInterval(timer);
                     startBtn.textContent = "⚔️ БОЙ НАЧАТ!";
                     startBtn.style.background = 'linear-gradient(180deg, #16a34a 0%, #15803d 100%)';
-                    startBtn.style.borderColor = '#4ade80';
+                    startBtn.style.borderColor = '#444';
                     
                     setTimeout(() => {
-                        alert('Перенаправление на игровое поле... Карты раздаются!');
-                        
-                        window.location.href = "game.html"; 
+                        alert('Каналы связи установлены! Перенаправление на арену.');
+                        window.location.href = "arena.html"; 
                     }, 800);
                 }
             }, 1000);
@@ -303,3 +673,5 @@
     </script>
 </body>
 </html>
+
+                        
