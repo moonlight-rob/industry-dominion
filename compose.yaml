@@ -1,9 +1,39 @@
 services:
+  db:
+    image: postgres:17-alpine
+    container_name: industry-dominion-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dominion
+      POSTGRES_USER: dominion
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dominion -d dominion"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: industry-dominion-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://dominion:${DB_PASSWORD}@db:5432/dominion
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      db:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./frontend
     container_name: industry-dominion-frontend
     restart: unless-stopped
+    depends_on:
+      - backend
     ports:
       - "127.0.0.1:8080:80"
 
@@ -13,3 +43,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+volumes:
+  pgdata:
