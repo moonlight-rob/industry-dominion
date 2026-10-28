@@ -557,36 +557,64 @@ function viewOpponentFromHistory(friendIndex, opponentName) {
             const loginBtn = document.querySelector('#auth-screen .auth-box:first-child .btn-primary');
             const registerBtn = document.querySelector('#auth-screen .auth-box:last-child .btn-success');
 
-            if (loginBtn) {
-                loginBtn.addEventListener('click', () => {
-                    const usernameInput = document.querySelector('#auth-screen .auth-box:first-child input[type="text"]');
-                    if (usernameInput && usernameInput.value.trim()) {
-                        appState.user.username = usernameInput.value.trim();
-                        appState.isAuthorized = true;
-                        document.getElementById('nav-menu').style.display = 'flex';
-                        saveToStorage();
-                        syncProfileUI();
-                        alert(`Добро пожаловать, ${appState.user.username}!`);
-                        switchScreen('main-menu-screen');
-                    } else {
-                        alert('Пожалуйста, введите логин для входа.');
+            async function authRequest(url, body) {
+                try {
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body),
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        const detail = Array.isArray(data.detail) ? data.detail[0]?.msg : data.detail;
+                        alert(detail || 'Ошибка сервера');
+                        return null;
                     }
+                    return data;
+                } catch (e) {
+                    alert('Нет связи с сервером. Попробуйте позже.');
+                    return null;
+                }
+            }
+
+            function finishAuth(data, message) {
+                localStorage.setItem('dominion_token', data.token);
+                appState.user.username = data.username;
+                appState.isAuthorized = true;
+                document.getElementById('nav-menu').style.display = 'flex';
+                saveToStorage();
+                syncProfileUI();
+                alert(message);
+                switchScreen('main-menu-screen');
+            }
+
+            if (loginBtn) {
+                loginBtn.addEventListener('click', async () => {
+                    const [loginInput, passInput] = document.querySelectorAll('#auth-screen .auth-box:first-child input');
+                    if (!loginInput.value.trim() || !passInput.value) {
+                        alert('Введите логин (или email) и пароль.');
+                        return;
+                    }
+                    const data = await authRequest('/api/login', {
+                        login: loginInput.value.trim(),
+                        password: passInput.value,
+                    });
+                    if (data) finishAuth(data, `Добро пожаловать, ${data.username}!`);
                 });
             }
             if (registerBtn) {
-                registerBtn.addEventListener('click', () => {
-                    const regInput = document.querySelector('#auth-screen .auth-box:last-child input[type="text"]');
-                    if (regInput && regInput.value.trim()) {
-                        appState.user.username = regInput.value.trim();
-                        appState.isAuthorized = true;
-                        document.getElementById('nav-menu').style.display = 'flex';
-                        saveToStorage();
-                        syncProfileUI();
-                        alert(`Аккаунт ${appState.user.username} успешно создан!`);
-                        switchScreen('main-menu-screen');
-                    } else {
-                        alert('Пожалуйста, придумайте логин для регистрации.');
+                registerBtn.addEventListener('click', async () => {
+                    const [userInput, emailInput, passInput] = document.querySelectorAll('#auth-screen .auth-box:last-child input');
+                    if (!userInput.value.trim() || !emailInput.value.trim() || !passInput.value) {
+                        alert('Заполните логин, email и пароль.');
+                        return;
                     }
+                    const data = await authRequest('/api/register', {
+                        username: userInput.value.trim(),
+                        email: emailInput.value.trim(),
+                        password: passInput.value,
+                    });
+                    if (data) finishAuth(data, `Аккаунт ${data.username} успешно создан!`);
                 });
             }
 
@@ -607,6 +635,7 @@ function viewOpponentFromHistory(friendIndex, opponentName) {
         function logoutAccount() {
             if (confirm("Разорвать соединение с терминалом и выйти из аккаунта?")) {
                 appState.isAuthorized = false;
+                localStorage.removeItem('dominion_token');
                 saveToStorage();
                 window.location.reload();
             }
