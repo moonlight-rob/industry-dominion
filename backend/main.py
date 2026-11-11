@@ -21,7 +21,7 @@ ph = PasswordHasher()
 
 # почта: письма шлём через Resend, без ключа просто пишем письмо в лог (для разработки)
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
-MAIL_FROM = os.environ.get("MAIL_FROM", "Industry Dominion <noreply@white-blue.uk>")
+MAIL_FROM = os.environ.get("MAIL_FROM", "Industry Dominion <noreply@card-game.white-blue.uk>")
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:5173")
 
 VERIFY_LINK_LIFETIME = timedelta(hours=24)  # сколько живёт ссылка из письма
