@@ -688,3 +688,13 @@ a.list-item {
     font-size: 26px;
   }
 }
+
+/* экран "проверьте почту" после регистрации */
+.auth-text {
+  margin-bottom: 16px;
+}
+
+.auth-back,
+.auth-box .btn-ghost {
+  margin-top: 12px;
+}
