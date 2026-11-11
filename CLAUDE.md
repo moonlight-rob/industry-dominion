@@ -1,6 +1,6 @@
 # Industry Dominion
 
-Онлайн-карточная игра 1×1 в индустриальном (стимпанк/дизельпанк) сеттинге + сайт вокруг неё: аккаунты, профиль, друзья, лобби, лидерборд, история матчей, магазин/инвентарь косметики.
+Онлайн-карточная игра 1 на 1 в индустриальном (стимпанк/дизельпанк) сеттинге + сайт вокруг неё: аккаунты, профиль, друзья, лобби, лидерборд, история матчей, магазин/инвентарь косметики.
 Механика игры основана на настольных «Карточных войнах» — **механику используем, но названия, тексты карт и арт должны быть своими** (см. `docs/GAME_RULES.md`).
 
 Прод: `card-game.white-blue.uk`. Язык интерфейса и комментариев — русский.
@@ -8,50 +8,57 @@
 ## Структура
 
 ```
-backend/            FastAPI + SQLAlchemy 2 + Postgres (один файл main.py)
-frontend/           Vite 8 + React 19 + TS 6 (шаблон, пока не используется) + ванильный HTML-прототип
-  lobby.html        ← основной клиент сейчас: все экраны сайта, CSS из style.css, JS инлайном
-  style.css         стили lobby.html
-  index.html, src/  дефолтный шаблон Vite/React (App.tsx = счётчик), реальной логики нет
-  groupchat.html    прототип чат-виджета на Socket.IO (ходит на localhost:3000, сервера нет)
-  script.js, app.js, groupchatoteblana.html, Buggedchat.css — устаревшие/черновые, ни к чему не подключены
-  nginx.conf        nginx в контейнере фронта: /api/ → backend:8000, / → lobby.html
-portalchat.html     ещё один черновой прототип портала (в корне, не используется)
-deploy/             nginx на хосте (проксирует на 127.0.0.1:8080), server-setup.sh (генерит .env)
-docs/               GAME_RULES.md, GAME_TABLE_SPEC.md; CODE_STYLE.md и GIT_RULES.md пока пустые
-claude-notes/       рабочая папка Claude: вопросы, анализ, списки правок (не продуктовая документация)
-Game-table.jpg      макет игрового стола (референс для game-экрана)
-adv_time_rules.pdf  исходные правила настольной игры
+backend/              FastAPI + SQLAlchemy 2 + Postgres (один файл main.py)
+frontend/             Vite 8 + React 19 + TS 6 + react-router 7, SPA
+  src/main.tsx        точка входа: BrowserRouter + AuthProvider + SettingsProvider
+  src/App.tsx         все маршруты; закрытые страницы обёрнуты в ProtectedRoute + Layout
+  src/api/            client.ts (fetch + токен + ApiError), auth.ts (login/register/me)
+  src/context/        AuthContext (кто вошёл), SettingsContext (настройки клиента в localStorage)
+  src/components/     Header, Layout, ProtectedRoute, Avatar, play/* (части страницы "Играть")
+  src/pages/          по файлу на страницу
+  src/mocks/data.ts   моки (лидеры, история, лобби, друзья), пока нет API
+  src/styles/         tokens.css (цвета/шрифты), global.css (все стили, обычные классы)
+  src/tests/          Vitest + Testing Library
+  groupchat.html      старый прототип чата на Socket.IO, в сборку не входит, только референс
+  nginx.conf          nginx в контейнере фронта: /api/ на backend:8000, остальное на index.html
+compose.yaml          прод-стек: db, backend, frontend (порт 127.0.0.1:8080)
+compose.dev.yaml      только локально: открывает порт бэкенда 8000 для npm run dev
+deploy/               nginx на хосте (проксирует на 127.0.0.1:8080), server-setup.sh (генерит .env)
+docs/                 GAME_RULES.md, GAME_TABLE_SPEC.md, REACT_GUIDE.md (для новичков)
+claude-notes/         рабочая папка: вопросы, планы, задачи (tasks/), макеты стилей
+Game-table.jpg        макет игрового стола
 ```
 
 ## Бэкенд (backend/main.py)
 
-- `POST /api/register` `{username(3–32), email, password(8–128)}` → `{token, username}`; 409 если занято.
-- `POST /api/login` `{login (логин или email), password}` → `{token, username}`; 401 при ошибке.
-- `GET /api/me` (header `Authorization: Bearer <jwt>`) → `{username, email}`.
-- Пароли — argon2, JWT HS256 на 7 дней, `sub` = user.id. Таблицы создаются `create_all` при старте (миграций нет).
+- `POST /api/register` `{username(3-32), email, password(8-128)}` -> `{token, username}`; 409 если занято.
+- `POST /api/login` `{login (логин или email), password}` -> `{token, username}`; 401 при ошибке.
+- `GET /api/me` (header `Authorization: Bearer <jwt>`) -> `{username, email}`.
+- Пароли - argon2, JWT HS256 на 7 дней, `sub` = user.id. Таблицы создаются `create_all` при старте (миграций нет).
 - `python-socketio` есть в requirements, но не подключён. Игровой логики на сервере пока нет.
 - Env: `DATABASE_URL`, `JWT_SECRET` (в compose берутся из `.env`: `DB_PASSWORD`, `JWT_SECRET`).
 
-## Фронтенд — текущее состояние
+## Фронтенд - текущее состояние
 
-- Реальный клиент — `frontend/lobby.html`: экраны переключаются `switchScreen(id)` через класс `.hidden`; состояние в `appState`, сохраняется в `localStorage['dominion_state']`, токен — `localStorage['dominion_token']`.
-- С бэкендом связаны только вход/регистрация. Всё остальное (профиль, друзья, лобби, лидеры, история) — мок-данные.
-- Кнопка «Начать бой» ведёт на `game.html`, **которого не существует**.
-- В сборку Vite входят только `index.html` и `lobby.html` (`vite.config.ts → rollupOptions.input`). Новые HTML-страницы нужно добавлять туда же (или перейти на SPA).
-- План: перевести клиент на React + TS (каркас уже стоит). Подробный список правок — `claude-notes/05-existing-pages-fixes.md`.
+- С бэкендом связаны только вход/регистрация/`/api/me`. Остальное на моках из `src/mocks/data.ts`.
+- Токен в `localStorage['dominion_token']`, настройки - `dominion_settings`, вид профиля - `dominion_profile`.
+- `/game` - заглушка, игровой стол делается по `docs/GAME_TABLE_SPEC.md`.
+- Форма входа - базовая; доработка отдана новичку (`claude-notes/tasks/auth-form.md`).
+- Фронт одновременно сдаётся как лаба (`claude-notes/07-lab4-plan.md`), поэтому страницы сайта адаптивные.
 
 ## Команды
 
 ```bash
-# весь стек локально (нужен .env с DB_PASSWORD и JWT_SECRET)
-docker compose up -d --build          # фронт на http://127.0.0.1:8080
+# весь стек как на проде (нужен .env с DB_PASSWORD и JWT_SECRET)
+docker compose up -d --build                                   # сайт на http://127.0.0.1:8080
 
-# фронт отдельно
-cd frontend && npm ci
-npm run dev        # Vite dev server (прокси /api пока не настроен в vite.config.ts)
-npm run build      # tsc -b && vite build → dist/
+# разработка с живой перезагрузкой
+docker compose -f compose.yaml -f compose.dev.yaml up -d db backend
+cd frontend && npm ci && npm run dev                           # http://localhost:5173, /api проксируется на :8000
+
+npm test           # vitest run
 npm run lint       # oxlint
+npm run build      # tsc -b && vite build -> dist/
 ```
 
 ## Деплой
