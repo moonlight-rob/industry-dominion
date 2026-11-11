@@ -35,27 +35,60 @@
     <main class="container">
 
         <!-- ================= ЭКРАН: АВТОРИЗАЦИЯ (ВХОД И РЕГИСТРАЦИЯ) ================= -->
-        <section id="auth-screen" class="screen hidden">
-            <div class="auth-container">
-                <div class="auth-box">
-                    <h2>Вход в систему</h2>
-                    <div class="form-group">
-                        <input type="text" placeholder="Логин или Email">
-                        <input type="password" placeholder="Пароль">
-                        <button class="btn btn-primary">Войти</button>
+<section id="auth-screen" class="screen hidden">
+    <div class="auth-container">
+        
+        <!-- Табы переключения -->
+        <div class="auth-tabs">
+            <button class="tab-btn active" onclick="switchAuthTab('login', this)">Вход</button>
+            <button class="tab-btn" onclick="switchAuthTab('register', this)">Регистрация</button>
+        </div>
+
+        <!-- Форма входа -->
+        <div class="auth-box" id="login-box">
+            <h2>Вход в систему</h2>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label for="login-username">Логин или Email</label>
+                    <input type="text" id="login-username" name="username" autocomplete="username" required minlength="3" maxlength="32" placeholder="Введите логин">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Пароль</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="login-password" name="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Введите пароль">
+                        <button type="button" class="toggle-password" onclick="togglePassword('login-password', this)">👁️</button>
                     </div>
                 </div>
-                <div class="auth-box">
-                    <h2>Регистрация</h2>
-                    <div class="form-group">
-                        <input type="text" placeholder="Придумайте логин">
-                        <input type="email" placeholder="Ваш Email">
-                        <input type="password" placeholder="Придумайте пароль">
-                        <button class="btn btn-success">Создать аккаунт</button>
-                    </div>
+                <button type="submit" class="btn btn-primary" id="login-submit-btn">Войти</button>
+            </form>
+        </div>
+
+        <!-- Форма регистрации -->
+        <div class="auth-box" id="register-box" style="display: none;">
+            <h2>Регистрация</h2>
+            <form id="register-form" onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label for="reg-username">Придумайте логин</label>
+                    <input type="text" id="reg-username" name="username" autocomplete="username" required minlength="3" maxlength="32" placeholder="Логин">
+                    <small class="helper-text">От 3 до 32 символов</small>
                 </div>
-            </div>
-        </section>
+                <div class="form-group">
+                    <label for="reg-email">Ваш Email</label>
+                    <input type="email" id="reg-email" name="email" autocomplete="email" required placeholder="Email">
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Придумайте пароль</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="reg-password" name="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="Пароль">
+                        <button type="button" class="toggle-password" onclick="togglePassword('reg-password', this)">👁️</button>
+                    </div>
+                    <small class="helper-text">Не менее 8 символов</small>
+                </div>
+                <button type="submit" class="btn btn-success" id="reg-submit-btn">Создать аккаунт</button>
+            </form>
+        </div>
+    </div>
+</section>
 
         <!-- ================= ЭКРАН 1: ГЛАВНОЕ МЕНЮ ================= -->
         <section id="main-menu-screen" class="screen hidden">
