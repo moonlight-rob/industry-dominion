@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
+import { ResendEmailButton } from '../components/ResendEmailButton'
 import { useAuth } from '../context/AuthContext'
 
 // Страница входа и регистрации.
@@ -19,8 +20,14 @@ export function LoginPage() {
   const [loginValue, setLoginValue] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // второй раз пароль - только при регистрации, чтобы не ошибиться в нём
+  const [passwordAgain, setPasswordAgain] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // почта, на которую ушло письмо после регистрации (пусто - ещё не регистрировались)
+  const [sentTo, setSentTo] = useState('')
+  // вход не пустили, потому что почта не подтверждена
+  const [needsVerify, setNeedsVerify] = useState(false)
 
   // уже вошёл? тогда нечего тут делать
   if (status === 'authed') {
@@ -34,17 +41,32 @@ export function LoginPage() {
     // без этого браузер перезагрузит страницу при отправке формы
     event.preventDefault()
     setError('')
+    setNeedsVerify(false)
+
+    // пароли не совпали - даже не идём на сервер
+    if (mode === 'register' && password !== passwordAgain) {
+      setError('Пароли не совпадают')
+      return
+    }
+
     setBusy(true)
 
     try {
       if (mode === 'login') {
         await login(loginValue.trim(), password)
+        navigate(goBackTo, { replace: true })
       } else {
-        await register(loginValue.trim(), email.trim(), password)
+        // войти пока нельзя, показываем экран "проверьте почту"
+        setSentTo(await register(loginValue.trim(), email.trim(), password))
+        setPassword('')
+        setPasswordAgain('')
       }
-      navigate(goBackTo, { replace: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Что-то пошло не так')
+      // 403 - пароль верный, но почта не подтверждена
+      if (err instanceof ApiError && err.status === 403) {
+        setNeedsVerify(true)
+      }
     } finally {
       setBusy(false)
     }
@@ -53,6 +75,36 @@ export function LoginPage() {
   function switchMode(newMode: Mode) {
     setMode(newMode)
     setError('')
+    setNeedsVerify(false)
+    setPasswordAgain('')
+  }
+
+  // после регистрации вместо формы показываем, что делать дальше
+  if (sentTo) {
+    return (
+      <div className="auth-page">
+        <h1 className="auth-logo">Industry Dominion</h1>
+
+        <div className="panel auth-box">
+          <h2>Проверьте почту</h2>
+          <p className="auth-text">
+            Мы отправили письмо на <b>{sentTo}</b>. Перейдите по ссылке из письма, чтобы
+            подтвердить почту и войти. Ссылка действует 24 часа.
+          </p>
+          <ResendEmailButton login={sentTo} />
+          <button
+            type="button"
+            className="btn btn-dark btn-wide auth-back"
+            onClick={() => {
+              setSentTo('')
+              switchMode('login')
+            }}
+          >
+            Назад ко входу
+          </button>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -101,11 +153,32 @@ export function LoginPage() {
           />
         </div>
 
+        {mode === 'register' && (
+          <div className="field">
+            <label htmlFor="password-again">Повторите пароль</label>
+            <input
+              id="password-again"
+              type="password"
+              value={passwordAgain}
+              onChange={(e) => setPasswordAgain(e.target.value)}
+              required
+            />
+          </div>
+        )}
+
         {error && <p className="form-error">{error}</p>}
 
         <button type="submit" className="btn btn-primary btn-wide" disabled={busy}>
           {mode === 'login' ? 'Войти' : 'Создать аккаунт'}
         </button>
+
+        {needsVerify && <ResendEmailButton login={loginValue.trim()} />}
+
+        {mode === 'login' && (
+          <Link to="/forgot-password" className="auth-link">
+            Забыли пароль?
+          </Link>
+        )}
       </form>
     </div>
   )

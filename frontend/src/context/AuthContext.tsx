@@ -1,6 +1,13 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { loginRequest, meRequest, registerRequest, type AuthResponse } from '../api/auth'
-import { clearToken, getToken, saveToken } from '../api/client'
+import {
+  loginRequest,
+  meRequest,
+  registerRequest,
+  resetPasswordRequest,
+  verifyEmailRequest,
+  type AuthResponse,
+} from '../api/auth'
+import { ApiError, clearToken, getToken, saveToken } from '../api/client'
 
 // Контекст - это "общая коробка", из которой любая страница может достать,
 // кто сейчас вошёл, и функции входа и выхода. Без него пришлось бы
@@ -18,7 +25,10 @@ type AuthValue = {
   user: User | null
   status: Status
   login: (login: string, password: string) => Promise<void>
-  register: (username: string, email: string, password: string) => Promise<void>
+  // возвращает почту, на которую ушло письмо
+  register: (username: string, email: string, password: string) => Promise<string>
+  verifyEmail: (token: string) => Promise<void>
+  resetPassword: (token: string, password: string) => Promise<void>
   logout: () => void
 }
 
@@ -34,12 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     meRequest()
       .then((me) => {
-        setUser(me)
+        // меняем старый токен на новый: ещё 7 дней не придётся входить
+        saveToken(me.token)
+        setUser({ username: me.username, email: me.email })
         setStatus('authed')
       })
-      .catch(() => {
-        // токен протух или чужой, просто забываем его
-        clearToken()
+      .catch((err) => {
+        // 401 - токен протух или чужой, забываем его.
+        // Если сервер просто недоступен (например, идёт деплой), токен оставляем,
+        // чтобы после перезагрузки страницы игрок снова оказался внутри
+        if (err instanceof ApiError && err.status === 401) {
+          clearToken()
+        }
         setStatus('guest')
       })
   }, [])
@@ -54,8 +70,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     finishAuth(await loginRequest(loginValue, password))
   }
 
+  // после регистрации не входим: сначала игрок подтверждает почту по ссылке
   async function register(username: string, email: string, password: string) {
-    finishAuth(await registerRequest(username, email, password))
+    const data = await registerRequest(username, email, password)
+    return data.email
+  }
+
+  // игрок пришёл по ссылке из письма - сервер подтверждает почту и сразу пускает
+  async function verifyEmail(token: string) {
+    finishAuth(await verifyEmailRequest(token))
+  }
+
+  // новый пароль по ссылке из письма - после этого сразу входим
+  async function resetPassword(token: string, password: string) {
+    finishAuth(await resetPasswordRequest(token, password))
   }
 
   function logout() {
@@ -65,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, status, login, register, logout }}>
+    <AuthContext.Provider value={{ user, status, login, register, verifyEmail, resetPassword, logout }}>
       {children}
     </AuthContext.Provider>
   )

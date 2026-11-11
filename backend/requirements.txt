@@ -6,3 +6,4 @@ psycopg[binary]
 argon2-cffi
 pyjwt
 pydantic[email]
+httpx
