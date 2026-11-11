@@ -1,0 +1,41 @@
+/* Страница входа: поле пароля с кнопкой "Показать" */
+.password-row {
+  display: flex;
+  gap: 8px;
+}
+
+.password-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.toggle-password {
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle-password:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+/* Подсказки и ошибки под полями */
+.field-hint,
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.85rem;
+}
+
+.field-hint {
+  opacity: 0.7;
+}
+
+.field-error {
+  color: #c0392b;
+}
