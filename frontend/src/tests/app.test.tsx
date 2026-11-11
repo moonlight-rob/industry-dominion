@@ -104,6 +104,7 @@ describe('подтверждение почты', () => {
     await userEvent.type(screen.getByLabelText('Логин'), 'steelhand')
     await userEvent.type(screen.getByLabelText('Email'), 'steel@mail.uk')
     await userEvent.type(screen.getByLabelText('Пароль'), 'goodpassword')
+    await userEvent.type(screen.getByLabelText('Повторите пароль'), 'goodpassword')
     await userEvent.click(screen.getByRole('button', { name: 'Создать аккаунт' }))
 
     expect(await screen.findByText('Проверьте почту')).toBeInTheDocument()
@@ -140,6 +141,62 @@ describe('подтверждение почты', () => {
 
     expect(await screen.findByText('Ссылка неверная или уже использована')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Ко входу' })).toBeInTheDocument()
+  })
+})
+
+describe('пароль', () => {
+  it('при регистрации ловит несовпадение паролей и не идёт на сервер', async () => {
+    const fake = mockFetch(200, { email: 'steel@mail.uk' })
+    renderApp('/login')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Регистрация' }))
+    await userEvent.type(screen.getByLabelText('Логин'), 'steelhand')
+    await userEvent.type(screen.getByLabelText('Email'), 'steel@mail.uk')
+    await userEvent.type(screen.getByLabelText('Пароль'), 'goodpassword')
+    await userEvent.type(screen.getByLabelText('Повторите пароль'), 'otherpassword')
+    await userEvent.click(screen.getByRole('button', { name: 'Создать аккаунт' }))
+
+    expect(screen.getByText('Пароли не совпадают')).toBeInTheDocument()
+    expect(fake).not.toHaveBeenCalled()
+  })
+
+  it('со входа можно перейти к сбросу и запросить письмо', async () => {
+    const fake = mockFetch(200, { ok: true })
+    renderApp('/login')
+
+    await userEvent.click(screen.getByRole('link', { name: 'Забыли пароль?' }))
+    await userEvent.type(screen.getByLabelText('Логин или email'), 'steelhand')
+    await userEvent.click(screen.getByRole('button', { name: 'Отправить ссылку' }))
+
+    expect(await screen.findByText(/Если такой аккаунт есть/)).toBeInTheDocument()
+    expect(JSON.parse(fake.mock.calls[0][1].body)).toEqual({ login: 'steelhand' })
+  })
+
+  it('по ссылке из письма задаёт новый пароль и пускает на сайт', async () => {
+    const fake = mockFetch(200, { token: 'abc', username: 'steelhand' })
+    renderApp('/reset-password?token=reset-link')
+
+    await userEvent.type(screen.getByLabelText('Новый пароль'), 'newpassword')
+    await userEvent.type(screen.getByLabelText('Повторите пароль'), 'newpassword')
+    await userEvent.click(screen.getByRole('button', { name: 'Сохранить пароль' }))
+
+    expect(await screen.findByText('С возвращением, steelhand')).toBeInTheDocument()
+    expect(JSON.parse(fake.mock.calls[0][1].body)).toEqual({
+      token: 'reset-link',
+      password: 'newpassword',
+    })
+  })
+
+  it('короткий новый пароль ловит сам, без сервера', async () => {
+    const fake = mockFetch(200, {})
+    renderApp('/reset-password?token=reset-link')
+
+    await userEvent.type(screen.getByLabelText('Новый пароль'), 'short')
+    await userEvent.type(screen.getByLabelText('Повторите пароль'), 'short')
+    await userEvent.click(screen.getByRole('button', { name: 'Сохранить пароль' }))
+
+    expect(screen.getByText('Пароль должен быть от 8 до 128 символов')).toBeInTheDocument()
+    expect(fake).not.toHaveBeenCalled()
   })
 })
 

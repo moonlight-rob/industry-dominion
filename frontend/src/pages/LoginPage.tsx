@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { ResendEmailButton } from '../components/ResendEmailButton'
 import { useAuth } from '../context/AuthContext'
@@ -20,6 +20,8 @@ export function LoginPage() {
   const [loginValue, setLoginValue] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // второй раз пароль - только при регистрации, чтобы не ошибиться в нём
+  const [passwordAgain, setPasswordAgain] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // почта, на которую ушло письмо после регистрации (пусто - ещё не регистрировались)
@@ -40,6 +42,13 @@ export function LoginPage() {
     event.preventDefault()
     setError('')
     setNeedsVerify(false)
+
+    // пароли не совпали - даже не идём на сервер
+    if (mode === 'register' && password !== passwordAgain) {
+      setError('Пароли не совпадают')
+      return
+    }
+
     setBusy(true)
 
     try {
@@ -50,6 +59,7 @@ export function LoginPage() {
         // войти пока нельзя, показываем экран "проверьте почту"
         setSentTo(await register(loginValue.trim(), email.trim(), password))
         setPassword('')
+        setPasswordAgain('')
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Что-то пошло не так')
@@ -66,6 +76,7 @@ export function LoginPage() {
     setMode(newMode)
     setError('')
     setNeedsVerify(false)
+    setPasswordAgain('')
   }
 
   // после регистрации вместо формы показываем, что делать дальше
@@ -142,6 +153,19 @@ export function LoginPage() {
           />
         </div>
 
+        {mode === 'register' && (
+          <div className="field">
+            <label htmlFor="password-again">Повторите пароль</label>
+            <input
+              id="password-again"
+              type="password"
+              value={passwordAgain}
+              onChange={(e) => setPasswordAgain(e.target.value)}
+              required
+            />
+          </div>
+        )}
+
         {error && <p className="form-error">{error}</p>}
 
         <button type="submit" className="btn btn-primary btn-wide" disabled={busy}>
@@ -149,6 +173,12 @@ export function LoginPage() {
         </button>
 
         {needsVerify && <ResendEmailButton login={loginValue.trim()} />}
+
+        {mode === 'login' && (
+          <Link to="/forgot-password" className="auth-link">
+            Забыли пароль?
+          </Link>
+        )}
       </form>
     </div>
   )

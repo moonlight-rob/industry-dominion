@@ -43,6 +43,22 @@ export function resendVerificationRequest(login: string) {
   })
 }
 
+// просим письмо со ссылкой на сброс пароля
+export function forgotPasswordRequest(login: string) {
+  return apiRequest<{ ok: boolean }>('/api/forgot-password', {
+    method: 'POST',
+    body: { login },
+  })
+}
+
+// token - кусок ссылки из письма, password - новый пароль
+export function resetPasswordRequest(token: string, password: string) {
+  return apiRequest<AuthResponse>('/api/reset-password', {
+    method: 'POST',
+    body: { token, password },
+  })
+}
+
 export function meRequest() {
   return apiRequest<Me>('/api/me')
 }

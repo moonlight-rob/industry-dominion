@@ -3,6 +3,7 @@ import {
   loginRequest,
   meRequest,
   registerRequest,
+  resetPasswordRequest,
   verifyEmailRequest,
   type AuthResponse,
 } from '../api/auth'
@@ -27,6 +28,7 @@ type AuthValue = {
   // возвращает почту, на которую ушло письмо
   register: (username: string, email: string, password: string) => Promise<string>
   verifyEmail: (token: string) => Promise<void>
+  resetPassword: (token: string, password: string) => Promise<void>
   logout: () => void
 }
 
@@ -79,6 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     finishAuth(await verifyEmailRequest(token))
   }
 
+  // новый пароль по ссылке из письма - после этого сразу входим
+  async function resetPassword(token: string, password: string) {
+    finishAuth(await resetPasswordRequest(token, password))
+  }
+
   function logout() {
     clearToken()
     setUser(null)
@@ -86,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, status, login, register, verifyEmail, logout }}>
+    <AuthContext.Provider value={{ user, status, login, register, verifyEmail, resetPassword, logout }}>
       {children}
     </AuthContext.Provider>
   )

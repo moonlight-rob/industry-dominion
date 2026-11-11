@@ -698,3 +698,12 @@ a.list-item {
 .auth-box .btn-ghost {
   margin-top: 12px;
 }
+
+/* ссылка "Забыли пароль?" под формой входа */
+.auth-link {
+  display: block;
+  margin-top: 16px;
+  text-align: center;
+  color: var(--ink-600);
+  font-size: 14px;
+}
