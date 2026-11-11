@@ -12,12 +12,15 @@ import { PlayPage } from './pages/PlayPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShopPage } from './pages/ShopPage'
+import { VerifyEmailPage } from './pages/VerifyEmailPage'
 
 // Карта сайта: какой адрес какую страницу открывает.
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      {/* сюда ведёт ссылка из письма после регистрации */}
+      <Route path="/verify" element={<VerifyEmailPage />} />
 
       {/* всё, что ниже, видно только после входа */}
       <Route element={<ProtectedRoute />}>

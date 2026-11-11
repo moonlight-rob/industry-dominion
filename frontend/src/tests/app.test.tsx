@@ -66,6 +66,83 @@ describe('вход', () => {
   })
 })
 
+describe('запоминание входа', () => {
+  it('при открытии сайта меняет токен на свежий', async () => {
+    localStorage.setItem('dominion_token', 'old-token')
+    mockFetch(200, { username: 'steelhand', email: 'steel@mail.uk', token: 'new-token' })
+    renderApp('/')
+
+    expect(await screen.findByText('С возвращением, steelhand')).toBeInTheDocument()
+    expect(localStorage.getItem('dominion_token')).toBe('new-token')
+  })
+
+  it('протухший токен забывает', async () => {
+    localStorage.setItem('dominion_token', 'old-token')
+    mockFetch(401, { detail: 'Нужна авторизация' })
+    renderApp('/')
+
+    expect(await screen.findByRole('button', { name: 'Войти' })).toBeInTheDocument()
+    expect(localStorage.getItem('dominion_token')).toBeNull()
+  })
+
+  it('если сервер недоступен, токен не стирает', async () => {
+    localStorage.setItem('dominion_token', 'old-token')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('нет сети')))
+    renderApp('/')
+
+    expect(await screen.findByRole('button', { name: 'Войти' })).toBeInTheDocument()
+    expect(localStorage.getItem('dominion_token')).toBe('old-token')
+  })
+})
+
+describe('подтверждение почты', () => {
+  it('после регистрации просит проверить почту и не пускает на сайт', async () => {
+    mockFetch(200, { email: 'steel@mail.uk' })
+    renderApp('/login')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Регистрация' }))
+    await userEvent.type(screen.getByLabelText('Логин'), 'steelhand')
+    await userEvent.type(screen.getByLabelText('Email'), 'steel@mail.uk')
+    await userEvent.type(screen.getByLabelText('Пароль'), 'goodpassword')
+    await userEvent.click(screen.getByRole('button', { name: 'Создать аккаунт' }))
+
+    expect(await screen.findByText('Проверьте почту')).toBeInTheDocument()
+    expect(screen.getByText('steel@mail.uk')).toBeInTheDocument()
+    expect(localStorage.getItem('dominion_token')).toBeNull()
+  })
+
+  it('если почта не подтверждена, предлагает отправить письмо ещё раз', async () => {
+    mockFetch(403, { detail: 'Почта не подтверждена. Проверьте письмо' })
+    renderApp('/login')
+
+    await userEvent.type(screen.getByLabelText('Логин или email'), 'steelhand')
+    await userEvent.type(screen.getByLabelText('Пароль'), 'goodpassword')
+    await userEvent.click(screen.getByRole('button', { name: 'Войти' }))
+
+    expect(await screen.findByText('Почта не подтверждена. Проверьте письмо')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Отправить письмо ещё раз' })).toBeInTheDocument()
+  })
+
+  it('ссылка из письма подтверждает почту и открывает главную', async () => {
+    const fake = mockFetch(200, { token: 'abc', username: 'steelhand' })
+    renderApp('/verify?token=secret-link')
+
+    expect(await screen.findByText('С возвращением, steelhand')).toBeInTheDocument()
+    expect(localStorage.getItem('dominion_token')).toBe('abc')
+    // запрос ушёл ровно один раз и с кодом из ссылки
+    expect(fake).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(fake.mock.calls[0][1].body)).toEqual({ token: 'secret-link' })
+  })
+
+  it('по старой ссылке показывает ошибку и ведёт ко входу', async () => {
+    mockFetch(400, { detail: 'Ссылка неверная или уже использована' })
+    renderApp('/verify?token=old')
+
+    expect(await screen.findByText('Ссылка неверная или уже использована')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Ко входу' })).toBeInTheDocument()
+  })
+})
+
 describe('запросы к серверу', () => {
   it('прикладывает токен к запросу', async () => {
     localStorage.setItem('dominion_token', 'secret')
