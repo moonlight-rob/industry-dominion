@@ -200,6 +200,77 @@ describe('пароль', () => {
   })
 })
 
+describe('форма входа', () => {
+  it('короткий пароль и пустой логин ловит до отправки', async () => {
+    const fake = mockFetch(200, {})
+    renderApp('/login')
+
+    await userEvent.type(screen.getByLabelText('Пароль'), 'short')
+    await userEvent.click(screen.getByRole('button', { name: 'Войти' }))
+
+    expect(screen.getByText('Введите логин или email')).toBeInTheDocument()
+    expect(screen.getByText('Пароль должен быть от 8 до 128 символов')).toBeInTheDocument()
+    expect(fake).not.toHaveBeenCalled()
+  })
+
+  it('при регистрации проверяет длину логина и формат почты', async () => {
+    const fake = mockFetch(200, {})
+    renderApp('/login')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Регистрация' }))
+    await userEvent.type(screen.getByLabelText('Логин'), 'ab')
+    await userEvent.type(screen.getByLabelText('Email'), 'not-an-email')
+    await userEvent.click(screen.getByRole('button', { name: 'Создать аккаунт' }))
+
+    expect(screen.getByText('Логин должен быть от 3 до 32 символов')).toBeInTheDocument()
+    expect(screen.getByText('Введите email в формате name@example.com')).toBeInTheDocument()
+    expect(fake).not.toHaveBeenCalled()
+  })
+
+  it('кнопка "Показать пароль" меняет тип поля и не отправляет форму', async () => {
+    const fake = mockFetch(200, {})
+    renderApp('/login')
+    const password = screen.getByLabelText('Пароль')
+
+    expect(password).toHaveAttribute('type', 'password')
+    await userEvent.click(screen.getByRole('button', { name: 'Показать пароль' }))
+    expect(password).toHaveAttribute('type', 'text')
+    await userEvent.click(screen.getByRole('button', { name: 'Скрыть пароль' }))
+    expect(password).toHaveAttribute('type', 'password')
+    expect(fake).not.toHaveBeenCalled()
+  })
+
+  it('пока идёт запрос, кнопка заблокирована и пишет "Входим..."', async () => {
+    // ответ сервера "висит", пока мы сами его не отпустим
+    let answer: (value: unknown) => void = () => {}
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockReturnValue(new Promise((resolve) => (answer = resolve))),
+    )
+    renderApp('/login')
+
+    await userEvent.type(screen.getByLabelText('Логин или email'), 'steelhand')
+    await userEvent.type(screen.getByLabelText('Пароль'), 'goodpassword')
+    await userEvent.click(screen.getByRole('button', { name: 'Войти' }))
+
+    expect(screen.getByRole('button', { name: 'Входим...' })).toBeDisabled()
+
+    answer({ ok: false, status: 401, json: () => Promise.resolve({ detail: 'Неверный логин или пароль' }) })
+    expect(await screen.findByRole('button', { name: 'Войти' })).toBeEnabled()
+  })
+
+  it('при смене вкладки логин остаётся, а пароль очищается', async () => {
+    renderApp('/login')
+
+    await userEvent.type(screen.getByLabelText('Логин или email'), 'steelhand')
+    await userEvent.type(screen.getByLabelText('Пароль'), 'goodpassword')
+    await userEvent.click(screen.getByRole('button', { name: 'Регистрация' }))
+
+    expect(screen.getByLabelText('Логин')).toHaveValue('steelhand')
+    expect(screen.getByLabelText('Пароль')).toHaveValue('')
+  })
+})
+
 describe('запросы к серверу', () => {
   it('прикладывает токен к запросу', async () => {
     localStorage.setItem('dominion_token', 'secret')
