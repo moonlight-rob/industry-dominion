@@ -5,11 +5,74 @@ import { ResendEmailButton } from '../components/ResendEmailButton'
 import { useAuth } from '../context/AuthContext'
 
 // Страница входа и регистрации.
-// Базовая версия: отправка формы, ошибки сервера, переход после входа.
-// Доработка по пунктам 18-22 (подсказки, autocomplete, показать пароль) - задача
-// из claude-notes/tasks/auth-form.md
+// Поля проверяем ещё до отправки, ошибки показываем под каждым полем.
 
 type Mode = 'login' | 'register'
+
+// ошибки по полям: если поле в порядке, его тут нет
+type FieldErrors = {
+  login?: string
+  email?: string
+  password?: string
+  passwordAgain?: string
+}
+
+// простая проверка: что-то@что-то.что-то
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+// проверяем поля так же, как это делает сервер
+function validate(
+  mode: Mode,
+  loginValue: string,
+  email: string,
+  password: string,
+  passwordAgain: string,
+): FieldErrors {
+  const errors: FieldErrors = {}
+
+  if (mode === 'register') {
+    if (loginValue.length < 3 || loginValue.length > 32) {
+      errors.login = 'Логин должен быть от 3 до 32 символов'
+    }
+    if (!EMAIL_PATTERN.test(email)) {
+      errors.email = 'Введите email в формате name@example.com'
+    }
+    if (password !== passwordAgain) {
+      errors.passwordAgain = 'Пароли не совпадают'
+    }
+  } else if (loginValue === '') {
+    errors.login = 'Введите логин или email'
+  }
+
+  if (password.length < 8 || password.length > 128) {
+    errors.password = 'Пароль должен быть от 8 до 128 символов'
+  }
+
+  return errors
+}
+
+// текст на главной кнопке: во время запроса показываем, что идёт работа
+function submitText(mode: Mode, busy: boolean) {
+  if (mode === 'login') {
+    return busy ? 'Входим...' : 'Войти'
+  }
+  return busy ? 'Создаём...' : 'Создать аккаунт'
+}
+
+// маленький компонент: ошибка под полем или серая подсказка, если ошибки нет
+function FieldNote({ error, hint }: { error?: string; hint?: string }) {
+  if (error) {
+    return (
+      <small className="field-error" role="alert">
+        {error}
+      </small>
+    )
+  }
+  if (hint) {
+    return <small className="field-hint">{hint}</small>
+  }
+  return null
+}
 
 export function LoginPage() {
   const { status, login, register } = useAuth()
@@ -22,6 +85,9 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   // второй раз пароль - только при регистрации, чтобы не ошибиться в нём
   const [passwordAgain, setPasswordAgain] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  // ошибка от сервера, например "Неверный логин или пароль"
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   // почта, на которую ушло письмо после регистрации (пусто - ещё не регистрировались)
@@ -36,6 +102,7 @@ export function LoginPage() {
 
   // куда вернуть игрока после входа (ProtectedRoute положил это в state)
   const goBackTo = (location.state as { from?: string } | null)?.from ?? '/'
+  const isRegister = mode === 'register'
 
   async function handleSubmit(event: FormEvent) {
     // без этого браузер перезагрузит страницу при отправке формы
@@ -43,21 +110,20 @@ export function LoginPage() {
     setError('')
     setNeedsVerify(false)
 
-    // пароли не совпали - даже не идём на сервер
-    if (mode === 'register' && password !== passwordAgain) {
-      setError('Пароли не совпадают')
-      return
-    }
+    // сначала проверяем сами: если что-то не так, на сервер не идём
+    const cleanLogin = loginValue.trim()
+    const found = validate(mode, cleanLogin, email.trim(), password, passwordAgain)
+    setFieldErrors(found)
+    if (Object.keys(found).length > 0) return
 
     setBusy(true)
-
     try {
       if (mode === 'login') {
-        await login(loginValue.trim(), password)
+        await login(cleanLogin, password)
         navigate(goBackTo, { replace: true })
       } else {
         // войти пока нельзя, показываем экран "проверьте почту"
-        setSentTo(await register(loginValue.trim(), email.trim(), password))
+        setSentTo(await register(cleanLogin, email.trim(), password))
         setPassword('')
         setPasswordAgain('')
       }
@@ -72,11 +138,14 @@ export function LoginPage() {
     }
   }
 
+  // смена вкладки: пароль очищаем, логин оставляем
   function switchMode(newMode: Mode) {
     setMode(newMode)
+    setPassword('')
+    setPasswordAgain('')
+    setFieldErrors({})
     setError('')
     setNeedsVerify(false)
-    setPasswordAgain('')
   }
 
   // после регистрации вместо формы показываем, что делать дальше
@@ -111,7 +180,8 @@ export function LoginPage() {
     <div className="auth-page">
       <h1 className="auth-logo">Industry Dominion</h1>
 
-      <form className="panel auth-box" onSubmit={handleSubmit}>
+      {/* noValidate - проверку делаем сами, чтобы показать ошибки под полями */}
+      <form className="panel auth-box" onSubmit={handleSubmit} noValidate>
         <div className="tabs">
           <button
             type="button"
@@ -122,7 +192,7 @@ export function LoginPage() {
           </button>
           <button
             type="button"
-            className={mode === 'register' ? 'tab active' : 'tab'}
+            className={isRegister ? 'tab active' : 'tab'}
             onClick={() => switchMode('register')}
           >
             Регистрация
@@ -130,46 +200,76 @@ export function LoginPage() {
         </div>
 
         <div className="field">
-          <label htmlFor="login">{mode === 'login' ? 'Логин или email' : 'Логин'}</label>
-          <input id="login" value={loginValue} onChange={(e) => setLoginValue(e.target.value)} required />
+          <label htmlFor="login">{isRegister ? 'Логин' : 'Логин или email'}</label>
+          <input
+            id="login"
+            autoComplete="username"
+            value={loginValue}
+            onChange={(e) => setLoginValue(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.login)}
+          />
+          <FieldNote error={fieldErrors.login} hint={isRegister ? 'От 3 до 32 символов' : ''} />
         </div>
 
         {/* поле email нужно только при регистрации */}
-        {mode === 'register' && (
+        {isRegister && (
           <div className="field">
             <label htmlFor="email">Email</label>
-            <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <input
+              id="email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.email)}
+            />
+            <FieldNote error={fieldErrors.email} />
           </div>
         )}
 
         <div className="field">
           <label htmlFor="password">Пароль</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <div className="password-row">
+            <input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.password)}
+            />
+            {/* type="button", иначе клик по кнопке отправит форму */}
+            <button
+              type="button"
+              className="toggle-password"
+              aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? 'Скрыть' : 'Показать'}
+            </button>
+          </div>
+          <FieldNote error={fieldErrors.password} hint={isRegister ? 'От 8 до 128 символов' : ''} />
         </div>
 
-        {mode === 'register' && (
+        {isRegister && (
           <div className="field">
             <label htmlFor="password-again">Повторите пароль</label>
             <input
               id="password-again"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
               value={passwordAgain}
               onChange={(e) => setPasswordAgain(e.target.value)}
-              required
+              aria-invalid={Boolean(fieldErrors.passwordAgain)}
             />
+            <FieldNote error={fieldErrors.passwordAgain} />
           </div>
         )}
 
         {error && <p className="form-error">{error}</p>}
 
         <button type="submit" className="btn btn-primary btn-wide" disabled={busy}>
-          {mode === 'login' ? 'Войти' : 'Создать аккаунт'}
+          {submitText(mode, busy)}
         </button>
 
         {needsVerify && <ResendEmailButton login={loginValue.trim()} />}

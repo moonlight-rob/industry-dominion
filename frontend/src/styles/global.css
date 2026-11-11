@@ -707,3 +707,52 @@ a.list-item {
   color: var(--ink-600);
   font-size: 14px;
 }
+
+/* поле пароля с кнопкой "Показать" рядом (форма входа) */
+.password-row {
+  display: flex;
+  gap: 8px;
+}
+
+.password-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.toggle-password {
+  padding: 0 12px;
+  border: 1px solid var(--paper-300);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-600);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.toggle-password:hover {
+  border-color: var(--brass-500);
+}
+
+.toggle-password:focus-visible {
+  outline: 2px solid var(--brass-500);
+  outline-offset: 2px;
+}
+
+/* подсказки и ошибки под полями */
+.field-hint,
+.field-error {
+  font-size: 13px;
+}
+
+.field-hint {
+  color: var(--ink-600);
+}
+
+.field-error {
+  color: var(--side-red);
+}
+
+.field input[aria-invalid='true'] {
+  border-bottom-color: var(--side-red);
+}
