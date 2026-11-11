@@ -25,6 +25,7 @@ MAIL_FROM = os.environ.get("MAIL_FROM", "Industry Dominion <noreply@white-blue.u
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:5173")
 
 VERIFY_LINK_LIFETIME = timedelta(hours=24)  # сколько живёт ссылка из письма
+RESET_LINK_LIFETIME = timedelta(hours=1)  # ссылка на сброс пароля живёт меньше
 RESEND_PAUSE = timedelta(seconds=60)  # не чаще одного письма в минуту на аккаунт
 
 # логгер uvicorn, чтобы сообщения были видны в docker compose logs
@@ -48,6 +49,11 @@ class User(Base):
     email_verified: Mapped[bool] = mapped_column(default=False)
     verify_token_hash: Mapped[str | None] = mapped_column(String(64))
     verify_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # сброс пароля: такая же схема, отдельная ссылка
+    reset_token_hash: Mapped[str | None] = mapped_column(String(64))
+    reset_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # токены, выданные до этого момента, больше не действуют
+    password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def add_missing_columns():
@@ -57,6 +63,9 @@ def add_missing_columns():
         "email_verified": "BOOLEAN NOT NULL DEFAULT FALSE",
         "verify_token_hash": "VARCHAR(64)",
         "verify_sent_at": "TIMESTAMP WITH TIME ZONE",
+        "reset_token_hash": "VARCHAR(64)",
+        "reset_sent_at": "TIMESTAMP WITH TIME ZONE",
+        "password_changed_at": "TIMESTAMP WITH TIME ZONE",
     }
     with engine.begin() as conn:
         for name, sql_type in new_columns.items():
@@ -91,10 +100,17 @@ class ResendIn(BaseModel):
     login: str  # логин или email
 
 
+class ResetPasswordIn(BaseModel):
+    token: str
+    password: str = Field(min_length=8, max_length=128)
+
+
 def make_token(user: User) -> str:
+    now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user.id),
-        "exp": datetime.now(timezone.utc) + timedelta(days=7),
+        "iat": int(now.timestamp()),  # когда выдан, нужно для сброса пароля
+        "exp": now + timedelta(days=7),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
@@ -103,13 +119,18 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+def as_utc(moment: datetime) -> datetime:
+    # SQLite возвращает время без пояса, Postgres с поясом. Приводим к одному виду
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)
+    return moment
+
+
 def passed_since(moment: datetime | None, period: timedelta) -> bool:
     # прошло ли period с момента moment (нет даты - считаем, что прошло)
     if moment is None:
         return True
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=timezone.utc)
-    return datetime.now(timezone.utc) - moment > period
+    return datetime.now(timezone.utc) - as_utc(moment) > period
 
 
 def find_user(db: Session, login: str) -> User | None:
@@ -126,14 +147,7 @@ def new_verify_link(user: User) -> str:
     return f"{SITE_URL}/verify?token={token}"
 
 
-def send_verify_email(email: str, username: str, link: str):
-    html = f"""
-    <p>Оператор <b>{escape(username)}</b>, ваш терминал почти готов.</p>
-    <p>Подтвердите почту, чтобы войти в Industry Dominion:</p>
-    <p><a href="{link}">Подтвердить почту</a></p>
-    <p>Ссылка действует 24 часа. Если вы не регистрировались, просто удалите это письмо.</p>
-    """
-
+def send_email(email: str, subject: str, html: str, link: str):
     if not RESEND_API_KEY:
         log.warning("Письмо для %s не отправлено (нет ключа). Ссылка: %s", email, link)
         return
@@ -143,12 +157,7 @@ def send_verify_email(email: str, username: str, link: str):
         response = httpx.post(
             "https://api.resend.com/emails",
             headers={"Authorization": f"Bearer {RESEND_API_KEY}"},
-            json={
-                "from": MAIL_FROM,
-                "to": [email],
-                "subject": "Подтверждение почты - Industry Dominion",
-                "html": html,
-            },
+            json={"from": MAIL_FROM, "to": [email], "subject": subject, "html": html},
             timeout=10,
         )
     except httpx.HTTPError as error:
@@ -156,6 +165,26 @@ def send_verify_email(email: str, username: str, link: str):
         return
     if response.status_code >= 400:
         log.error("Resend не принял письмо: %s %s", response.status_code, response.text)
+
+
+def send_verify_email(email: str, username: str, link: str):
+    html = f"""
+    <p>Оператор <b>{escape(username)}</b>, ваш терминал почти готов.</p>
+    <p>Подтвердите почту, чтобы войти в Industry Dominion:</p>
+    <p><a href="{link}">Подтвердить почту</a></p>
+    <p>Ссылка действует 24 часа. Если вы не регистрировались, просто удалите это письмо.</p>
+    """
+    send_email(email, "Подтверждение почты - Industry Dominion", html, link)
+
+
+def send_reset_email(email: str, username: str, link: str):
+    html = f"""
+    <p>Оператор <b>{escape(username)}</b>, кто-то запросил сброс пароля.</p>
+    <p><a href="{link}">Задать новый пароль</a></p>
+    <p>Ссылка действует 1 час. Если это были не вы, просто удалите письмо,
+    пароль останется прежним.</p>
+    """
+    send_email(email, "Сброс пароля - Industry Dominion", html, link)
 
 
 def free_abandoned_accounts(db: Session, username: str, email: str):
@@ -243,6 +272,48 @@ def resend_verification(data: ResendIn, background: BackgroundTasks):
         return {"ok": True}
 
 
+@app.post("/api/forgot-password")
+def forgot_password(data: ResendIn, background: BackgroundTasks):
+    with Session(engine) as db:
+        user = find_user(db, data.login)
+        # отвечаем одинаково, есть аккаунт или нет, чтобы по ответу нельзя было
+        # проверять чужие почты
+        if not user:
+            return {"ok": True}
+        if not passed_since(user.reset_sent_at, RESEND_PAUSE):
+            raise HTTPException(429, "Письмо уже отправлено. Повторить можно через минуту")
+
+        token = secrets.token_urlsafe(32)
+        user.reset_token_hash = hash_token(token)
+        user.reset_sent_at = datetime.now(timezone.utc)
+        db.commit()
+        link = f"{SITE_URL}/reset-password?token={token}"
+        background.add_task(send_reset_email, user.email, user.username, link)
+        return {"ok": True}
+
+
+@app.post("/api/reset-password")
+def reset_password(data: ResetPasswordIn):
+    with Session(engine) as db:
+        user = db.scalar(
+            select(User).where(User.reset_token_hash == hash_token(data.token))
+        )
+        if not user:
+            raise HTTPException(400, "Ссылка неверная или уже использована")
+        if passed_since(user.reset_sent_at, RESET_LINK_LIFETIME):
+            raise HTTPException(400, "Ссылка устарела. Запросите сброс ещё раз")
+
+        user.password_hash = ph.hash(data.password)
+        user.reset_token_hash = None  # одна ссылка - один раз
+        # время с точностью до секунды, как iat в токене
+        user.password_changed_at = datetime.now(timezone.utc).replace(microsecond=0)
+        # письмо дошло до этой почты, значит она точно настоящая
+        user.email_verified = True
+        user.verify_token_hash = None
+        db.commit()
+        return {"token": make_token(user), "username": user.username}
+
+
 @app.get("/api/me")
 def me(authorization: str = Header(default="")):
     try:
@@ -255,6 +326,10 @@ def me(authorization: str = Header(default="")):
         user = db.get(User, int(payload["sub"]))
         if not user:
             raise HTTPException(401, "Нужна авторизация")
+        # пароль сменили после выдачи токена - старый вход больше не действует
+        issued_at = payload.get("iat", 0)
+        if user.password_changed_at and issued_at < as_utc(user.password_changed_at).timestamp():
+            raise HTTPException(401, "Пароль был изменён, войдите заново")
         # сайт спрашивает /api/me при каждом открытии, тут же выдаём новый токен на 7 дней.
         # Так тот, кто заходит хотя бы раз в неделю, никогда не вылетает
         return {"username": user.username, "email": user.email, "token": make_token(user)}

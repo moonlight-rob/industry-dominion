@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { FriendsPage } from './pages/FriendsPage'
 import { GamePage } from './pages/GamePage'
 import { HistoryPage } from './pages/HistoryPage'
@@ -10,6 +11,7 @@ import { LoginPage } from './pages/LoginPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PlayPage } from './pages/PlayPage'
 import { ProfilePage } from './pages/ProfilePage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ShopPage } from './pages/ShopPage'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
@@ -21,6 +23,9 @@ export default function App() {
       <Route path="/login" element={<LoginPage />} />
       {/* сюда ведёт ссылка из письма после регистрации */}
       <Route path="/verify" element={<VerifyEmailPage />} />
+      {/* забыл пароль: сначала просим письмо, потом по ссылке задаём новый */}
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* всё, что ниже, видно только после входа */}
       <Route element={<ProtectedRoute />}>
