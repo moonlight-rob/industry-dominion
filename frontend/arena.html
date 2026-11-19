@@ -1,1 +1,670 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industry Dominion - Арена</title>
+    <style>
+        @import url('https://googleapis.com');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Play', sans-serif; user-select: none; }
+
+        body {
+            background: #0d1117;
+            background-image: radial-gradient(circle at 50% 30%, #2c1e16 0%, #090b0e 100%);
+            color: #e6dfd5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+
+        /* ВЕРХНЯЯ ПАНЕЛЬ (ВРАГ) */
+        .top-bar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 8px 20px;
+            position: relative;
+        }
+
+        .hp-bar-container {
+            width: 320px;
+            height: 26px;
+            background: #1a120e;
+            border: 3px solid #6b4c35;
+            border-radius: 4px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.8);
+        }
+
+        .hp-fill-enemy {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #7f1d1d, #dc2626);
+            transition: width 0.3s ease;
+        }
+
+        .hp-fill-player {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #1d4ed8, #38bdf8);
+            transition: width 0.3s ease;
+        }
+
+        .hp-text {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: bold;
+            font-size: 0.95rem;
+            text-shadow: 1px 1px 2px #000;
+        }
+
+        .exit-btn {
+            position: absolute;
+            right: 15px; top: 10px;
+            background: #2a221e;
+            border: 2px solid #543d2b;
+            color: #da731f;
+            padding: 5px 12px;
+            cursor: pointer;
+            font-weight: bold;
+            border-radius: 4px;
+        }
+
+        /* ЦЕНТРАЛЬНАЯ ДОСКА (КАК НА СКРИНШОТЕ) */
+        .board-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding: 0 15px;
+            flex-grow: 1;
+        }
+
+        /* Левая труба со счетчиком 58 и колодами */
+        .left-pipe-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            background: linear-gradient(90deg, #2b1d14, #17100b);
+            border: 3px solid #6b4c35;
+            padding: 10px 8px;
+            border-radius: 8px;
+            box-shadow: inset 0 0 15px #000;
+        }
+
+        .deck-box {
+            width: 50px; height: 70px;
+            border-radius: 4px;
+            display: flex; align-items: flex-end; justify-content: flex-end;
+            padding: 4px;
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: bold;
+            border: 2px solid #8c6345;
+        }
+        .deck-enemy { background: #5c1919; }
+        .deck-player { background: #17365c; }
+
+        .nixie-timer {
+            background: #120804;
+            border: 2px solid #b56931;
+            color: #ff7700;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 1.6rem;
+            padding: 6px 10px;
+            border-radius: 4px;
+            text-shadow: 0 0 10px #ff7700;
+        }
+
+        /* Пергаментное поле 5x2 */
+        .parchment-board {
+            background: #d8ccb8;
+            background-image: radial-gradient(circle, #e3d8c6 20%, #c4b59b 100%);
+            border: 5px solid #4a3629;
+            box-shadow: 0 0 0 2px #8c6345, 0 15px 35px rgba(0,0,0,0.9);
+            border-radius: 8px;
+            padding: 12px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            position: relative;
+        }
+
+        .board-divider {
+            height: 2px;
+            background: #9e8e75;
+            width: 100%;
+            position: relative;
+        }
+        .board-divider::after {
+            content: '⚙️';
+            position: absolute;
+            top: -10px; left: 50%;
+            transform: translateX(-50%);
+            background: #d8ccb8;
+            padding: 0 5px;
+            font-size: 0.9rem;
+        }
+
+        .lane-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        /* Слоты на доске */
+        .board-slot {
+            width: 105px;
+            height: 145px;
+            border: 2px dashed #8f7e65;
+            background: rgba(138, 121, 93, 0.15);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+
+        .board-slot.valid-target {
+            border: 2px solid #0284c7;
+            background: rgba(56, 189, 248, 0.25);
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Кнопка завершения хода (справа как круглая кнопка чата на арте) */
+        .end-turn-btn {
+            width: 75px; height: 75px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #d97706 0%, #78350f 100%);
+            border: 4px solid #fbbf24;
+            color: #fff;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(217, 119, 6, 0.6);
+            text-transform: uppercase;
+            transition: transform 0.1s;
+        }
+        .end-turn-btn:active { transform: scale(0.95); }
+        .end-turn-btn:disabled { filter: grayscale(1); cursor: not-allowed; }
+
+        /* НИЖНЯЯ ПАНЕЛЬ (ИГРОК И РУКА) */
+        .bottom-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-bottom: 10px;
+            gap: 8px;
+        }
+
+        .player-status-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* Синие сферы энергии (как на скриншоте) */
+        .energy-orbs {
+            display: flex;
+            gap: 6px;
+            background: #1a120e;
+            padding: 5px 12px;
+            border: 2px solid #6b4c35;
+            border-radius: 20px;
+        }
+        .orb {
+            width: 18px; height: 18px;
+            border-radius: 50%;
+            background: #1e293b;
+            border: 1px solid #475569;
+        }
+        .orb.active {
+            background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7);
+            box-shadow: 0 0 8px #38bdf8;
+            border-color: #bae6fd;
+        }
+
+        /* Рука игрока */
+        .hand-container {
+            display: flex;
+            gap: 10px;
+            height: 155px;
+            align-items: center;
+        }
+
+        /* ДИЗАЙН КАРТЫ ПО ВАШИМ 4 АРТАМ */
+        .game-card {
+            width: 102px;
+            height: 142px;
+            background: #2b1e16;
+            border: 3px solid #7c5a3f;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.7);
+            color: #1c1510;
+        }
+
+        .hand-container .game-card:hover {
+            transform: translateY(-15px) scale(1.05);
+            z-index: 5;
+        }
+
+        .game-card.selected {
+            transform: translateY(-20px) scale(1.08);
+            border-color: #38bdf8;
+            box-shadow: 0 0 18px #38bdf8;
+        }
+
+        /* Два круглых слота сверху карты (как на артах!) */
+        .card-orb-left, .card-orb-right {
+            position: absolute;
+            top: -6px;
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            background: #3a2618;
+            border: 2px solid #b56931;
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: bold;
+            font-size: 0.85rem;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 2;
+        }
+        .card-orb-left { left: -6px; background: #0369a1; border-color: #38bdf8; } /* Цена */
+        .card-orb-right { right: -6px; background: #991b1b; border-color: #f87171; } /* Атака */
+
+        .card-art {
+            height: 62px;
+            background: #1a1410;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.2rem;
+            border-bottom: 2px solid #543d2b;
+        }
+
+        /* Пергаментный низ карты */
+        .card-body {
+            flex-grow: 1;
+            background: #e3d5be;
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-align: center;
+        }
+
+        .card-title {
+            font-size: 0.68rem;
+            font-weight: bold;
+            line-height: 1.1;
+            color: #2b1d12;
+        }
+
+        .card-desc {
+            font-size: 0.58rem;
+            color: #4a3828;
+            line-height: 1.05;
+        }
+
+        .card-hp-badge {
+            background: #166534;
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.75rem;
+            font-weight: bold;
+            border-radius: 3px;
+            padding: 1px 0;
+        }
+
+        /* Лог боя поверх экрана */
+        .battle-toast {
+            position: fixed;
+            top: 50px; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(15, 20, 26, 0.9);
+            border: 1px solid #da731f;
+            color: #da731f;
+            padding: 6px 16px;
+            border-radius: 4px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+
+        /* Адаптация под узкие экраны телефонов */
+        @media (max-width: 768px) {
+            .left-pipe-panel { display: none; }
+            .board-slot, .game-card { width: 62px; height: 95px; }
+            .card-art { height: 36px; font-size: 1.4rem; }
+            .card-desc { display: none; }
+            .card-title { font-size: 0.55rem; }
+            .lane-row { gap: 5px; }
+            .parchment-board { padding: 8px; gap: 8px; }
+            .end-turn-btn { width: 55px; height: 55px; font-size: 0.65rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="battle-toast" id="battle-toast">Ваш ход!</div>
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ ВРАГА -->
+    <div class="top-bar">
+        <div class="hp-bar-container">
+            <div class="hp-fill-enemy" id="enemy-hp-bar"></div>
+            <div class="hp-text" id="enemy-hp-text">25 / 25</div>
+        </div>
+        <button class="exit-btn" onclick="window.location.href='lobby.html'">🏳️ Сдаться</button>
+    </div>
+
+    <!-- ЦЕНТРАЛЬНАЯ ДОСКА -->
+    <div class="board-wrapper">
+        <div class="left-pipe-panel">
+            <div class="deck-box deck-enemy" id="enemy-deck-count">18</div>
+            <div class="nixie-timer" id="turn-timer">58</div>
+            <div class="deck-box deck-player" id="player-deck-count">15</div>
+        </div>
+
+        <div class="parchment-board">
+            <div class="lane-row" id="enemy-lanes"></div>
+            <div class="board-divider"></div>
+            <div class="lane-row" id="player-lanes"></div>
+        </div>
+
+        <button class="end-turn-btn" id="end-turn-btn" onclick="endPlayerTurn()">Конец<br>хода</button>
+    </div>
+
+    <!-- НИЖНЯЯ ПАНЕЛЬ ИГРОКА -->
+    <div class="bottom-area">
+        <div class="player-status-row">
+            <div class="hp-bar-container">
+                <div class="hp-fill-player" id="player-hp-bar"></div>
+                <div class="hp-text" id="player-hp-text">25 / 25</div>
+            </div>
+            <div class="energy-orbs" id="energy-orbs"></div>
+        </div>
+
+        <div class="hand-container" id="player-hand"></div>
+    </div>
+
+    <script>
+        // --- 1. БАЗА КАРТ (По вашим 4 артам) ---
+        const CARD_DATABASE = [
+            { id: 'sniper', name: 'Стрелок Гильдии', cost: 1, atk: 2, hp: 2, art: '🤠', desc: 'Выстрел: 1 урон врагу напротив при выходе.' },
+            { id: 'assassin', name: 'Тень Завода №7', cost: 2, atk: 3, hp: 2, art: '🥷', desc: 'Быстрый клинок: атакует первым.' },
+            { id: 'golem', name: 'Паровой Голем', cost: 4, atk: 4, hp: 6, art: '🤖', desc: 'Толстая броня: -1 к получаемому урону.' },
+            { id: 'bomber', name: 'Детонатор', cost: 2, atk: 1, hp: 2, art: '💣', desc: 'Взрыв: 3 урона напротив после гибели.' }
+        ];
+
+        // --- 2. СОСТОЯНИЕ БОЯ ---
+        let state = {
+            playerHp: 25,
+            enemyHp: 25,
+            maxEnergy: 2,
+            currentEnergy: 2,
+            playerBoard: [null, null, null, null, null],
+            enemyBoard: [null, null, null, null, null],
+            playerHand: [],
+            selectedHandIndex: null,
+            isPlayerTurn: true,
+            timer: 58
+        };
+
+        // --- 3. ИНИЦИАЛИЗАЦИЯ АРЕНЫ ---
+        function initGame() {
+            for (let i = 0; i < 4; i++) drawCardToHand();
+            state.enemyBoard[2] = createCardInstance('sniper');
+
+            renderAll();
+            showToast("Бой начался! Выберите карту и кликните на слот.");
+
+            setInterval(() => {
+                if (state.isPlayerTurn && state.timer > 0) {
+                    state.timer--;
+                    document.getElementById('turn-timer').textContent = state.timer < 10 ? '0' + state.timer : state.timer;
+                    if (state.timer === 0) endPlayerTurn();
+                }
+            }, 1000);
+        }
+
+        function createCardInstance(cardId) {
+            const template = CARD_DATABASE.find(c => c.id === cardId);
+            return { ...template, currentHp: template.hp };
+        }
+
+        function drawCardToHand() {
+            if (state.playerHand.length >= 5) return;
+            const randomTemplate = CARD_DATABASE[Math.floor(Math.random() * CARD_DATABASE.length)];
+            state.playerHand.push(createCardInstance(randomTemplate.id));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('battle-toast');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 2200);
+        }
+
+        // --- 4. ОТРИСОВКА ИНТЕРФЕЙСА ---
+        function renderAll() {
+            document.getElementById('player-hp-text').textContent = `${Math.max(0, state.playerHp)} / 25`;
+            document.getElementById('player-hp-bar').style.width = `${(Math.max(0, state.playerHp) / 25) * 100}%`;
+            
+            document.getElementById('enemy-hp-text').textContent = `${Math.max(0, state.enemyHp)} / 25`;
+            document.getElementById('enemy-hp-bar').style.width = `${(Math.max(0, state.enemyHp) / 25) * 100}%`;
+
+            const orbContainer = document.getElementById('energy-orbs');
+            orbContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const orb = document.createElement('div');
+                orb.className = 'orb' + (i < state.currentEnergy ? ' active' : '');
+                orbContainer.appendChild(orb);
+            }
+
+            const enemyLanesEl = document.getElementById('enemy-lanes');
+            enemyLanesEl.innerHTML = '';
+            state.enemyBoard.forEach(card => {
+                const slot = document.createElement('div');
+                slot.className = 'board-slot';
+                if (card) slot.appendChild(buildCardHTML(card));
+                enemyLanesEl.appendChild(slot);
+            });
+
+            const playerLanesEl = document.getElementById('player-lanes');
+            playerLanesEl.innerHTML = '';
+            state.playerBoard.forEach((card, idx) => {
+                const slot = document.createElement('div');
+                slot.className = 'board-slot';
+                if (!card && state.selectedHandIndex !== null && state.isPlayerTurn) {
+                    slot.classList.add('valid-target');
+                    slot.onclick = () => placeCardOnBoard(idx);
+                }
+                if (card) slot.appendChild(buildCardHTML(card));
+                playerLanesEl.appendChild(slot);
+            });
+
+            const handEl = document.getElementById('player-hand');
+            handEl.innerHTML = '';
+            state.playerHand.forEach((card, idx) => {
+                const cardEl = buildCardHTML(card);
+                if (state.selectedHandIndex === idx) cardEl.classList.add('selected');
+                cardEl.onclick = () => selectHandCard(idx);
+                handEl.appendChild(cardEl);
+            });
+        }
+
+        function buildCardHTML(card) {
+            const el = document.createElement('div');
+            el.className = 'game-card';
+            el.innerHTML = `
+                <div class="card-orb-left">${card.cost}</div>
+                <div class="card-orb-right">${card.atk}</div>
+                <div class="card-art">${card.art}</div>
+                <div class="card-body">
+                    <div class="card-title">${card.name}</div>
+                    <div class="card-desc">${card.desc}</div>
+                    <div class="card-hp-badge">❤️ ${card.currentHp}</div>
+                </div>
+            `;
+            return el;
+        }
+
+        // --- 5. ДЕЙСТВИЯ ИГРОКА ---
+        function selectHandCard(index) {
+            if (!state.isPlayerTurn) return;
+            const card = state.playerHand[index];
+            if (card.cost > state.currentEnergy) {
+                showToast("Недостаточно энергии пара!");
+                return;
+            }
+            state.selectedHandIndex = (state.selectedHandIndex === index) ? null : index;
+            renderAll();
+        }
+
+        function placeCardOnBoard(laneIndex) {
+            if (state.selectedHandIndex === null || state.playerBoard[laneIndex] !== null) return;
+
+            const card = state.playerHand[state.selectedHandIndex];
+            state.currentEnergy -= card.cost;
+            state.playerBoard[laneIndex] = card;
+            state.playerHand.splice(state.selectedHandIndex, 1);
+            state.selectedHandIndex = null;
+
+            if (card.id === 'sniper' && state.enemyBoard[laneIndex]) {
+                state.enemyBoard[laneIndex].currentHp -= 1;
+                showToast("Стрелок нанес 1 урон при выходе!");
+                checkDeadUnits();
+            }
+
+            renderAll();
+        }
+
+        // --- 6. ФАЗА БОЯ И ХОД БОТА ---
+        async function endPlayerTurn() {
+            if (!state.isPlayerTurn) return;
+            state.isPlayerTurn = false;
+            state.selectedHandIndex = null;
+            document.getElementById('end-turn-btn').disabled = true;
+            renderAll();
+
+            showToast("Фаза атаки ваших машин!");
+            await sleep(700);
+
+            for (let i = 0; i < 5; i++) {
+                const attacker = state.playerBoard[i];
+                if (!attacker) continue;
+
+                const defender = state.enemyBoard[i];
+                if (defender) {
+                    let dmg = attacker.atk;
+                    if (defender.id === 'golem') dmg = Math.max(1, dmg - 1);
+                    defender.currentHp -= dmg;
+                } else {
+                    state.enemyHp -= attacker.atk;
+                }
+                checkDeadUnits();
+                renderAll();
+                await sleep(350);
+            }
+
+            if (checkWinCondition()) return;
+
+            showToast("Ход противника...");
+            await sleep(800);
+            botTurn();
+            renderAll();
+            await sleep(700);
+
+            showToast("Противник атакует!");
+            for (let i = 0; i < 5; i++) {
+                const attacker = state.enemyBoard[i];
+                if (!attacker) continue;
+
+                const defender = state.playerBoard[i];
+                if (defender) {
+                    let dmg = attacker.atk;
+                    if (defender.id === 'golem') dmg = Math.max(1, dmg - 1);
+                    defender.currentHp -= dmg;
+                } else {
+                    state.playerHp -= attacker.atk;
+                }
+                checkDeadUnits();
+                renderAll();
+                await sleep(350);
+            }
+
+            if (checkWinCondition()) return;
+
+            state.maxEnergy = Math.min(5, state.maxEnergy + 1);
+            state.currentEnergy = state.maxEnergy;
+            state.timer = 58;
+            drawCardToHand();
+            state.isPlayerTurn = true;
+            document.getElementById('end-turn-btn').disabled = false;
+            renderAll();
+            showToast("Ваш ход! Энергия восстановлена.");
+        }
+
+        function botTurn() {
+            const emptyLanes = [];
+            state.enemyBoard.forEach((c, idx) => { if (!c) emptyLanes.push(idx); });
+            if (emptyLanes.length === 0) return;
+
+            const randomLane = emptyLanes[Math.floor(Math.random() * emptyLanes.length)];
+            const randomCard = CARD_DATABASE[Math.floor(Math.random() * CARD_DATABASE.length)];
+            state.enemyBoard[randomLane] = createCardInstance(randomCard.id);
+        }
+
+        function checkDeadUnits() {
+            for (let i = 0; i < 5; i++) {
+                if (state.playerBoard[i] && state.playerBoard[i].currentHp <= 0) {
+                    if (state.playerBoard[i].id === 'bomber' && state.enemyBoard[i]) {
+                        state.enemyBoard[i].currentHp -= 3;
+                        showToast("💥 Детонатор взорвался (3 урона)!");
+                    }
+                    state.playerBoard[i] = null;
+                }
+                if (state.enemyBoard[i] && state.enemyBoard[i].currentHp <= 0) {
+                    if (state.enemyBoard[i].id === 'bomber' && state.playerBoard[i]) {
+                        state.playerBoard[i].currentHp -= 3;
+                        showToast("💥 Вражеский Детонатор взорвался!");
+                    }
+                    state.enemyBoard[i] = null;
+                }
+            }
+        }
+
+        function checkWinCondition() {
+            if (state.enemyHp <= 0) {
+                alert("🏆 ПОБЕДА! Котел противника уничтожен!");
+                window.location.href = 'lobby.html';
+                return true;
+            }
+            if (state.playerHp <= 0) {
+                alert("💀 ПОРАЖЕНИЕ! Ваша база разрушена.");
+                window.location.href = 'lobby.html';
+                return true;
+            }
+            return false;
+        }
+
+        function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+        initGame();
+    </script>
+</body>
+</html>
 
