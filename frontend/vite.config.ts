@@ -1,16 +1,19 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { resolve } from 'path'
 
 export default defineConfig({
   plugins: [react()],
 
-  build: {
-    rollupOptions: {
-      input: {
-        main: resolve(__dirname, 'index.html'),
-        lobby: resolve(__dirname, 'lobby.html'),
-      },
+  server: {
+    // в режиме разработки запросы /api уходят на бэкенд (uvicorn на 8000 порту)
+    proxy: {
+      '/api': 'http://127.0.0.1:8000',
     },
+  },
+
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/tests/setup.ts',
   },
 })

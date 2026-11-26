@@ -1,0 +1,9 @@
+# только локально: порт бэка для npm run dev
+# docker compose -f compose.yaml -f compose.dev.yaml up -d db backend
+services:
+  backend:
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # ссылки в письмах на vite, не на прод
+      SITE_URL: http://localhost:5173

@@ -1,3 +1,9 @@
 fastapi
 uvicorn
 python-socketio
+sqlalchemy
+psycopg[binary]
+argon2-cffi
+pyjwt
+pydantic[email]
+httpx
