@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 
-// Настройки клиента. Хранятся только в браузере, на сервер не уходят.
+// Настройки живут только в браузере, на сервер их не шлём.
 
 export type Keybinds = {
   attack: string
@@ -34,7 +34,7 @@ const SettingsContext = createContext<SettingsValue | null>(null)
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, saveSettings] = useLocalStorage<Settings>('dominion_settings', defaultSettings)
 
-  // режим картошки вешает класс на body, а стили сами всё упрощают
+  // Режим картошки: вешаем класс на body, дальше CSS сам всё упрощает.
   useEffect(() => {
     document.body.classList.toggle('potato', settings.potatoMode)
   }, [settings.potatoMode])

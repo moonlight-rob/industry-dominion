@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { forgotPasswordRequest } from '../api/auth'
 import { ApiError } from '../api/client'
 
-// Забыли пароль: игрок вводит логин или почту, мы отправляем письмо со ссылкой.
 export function ForgotPasswordPage() {
   const [login, setLogin] = useState('')
   const [error, setError] = useState('')
@@ -33,7 +32,7 @@ export function ForgotPasswordPage() {
         <h2>Сброс пароля</h2>
 
         {sent ? (
-          // сервер не говорит, есть ли такой аккаунт, поэтому и мы пишем "если"
+          // "если" - сервер не палит, есть ли аккаунт
           <p className="auth-text">
             Если такой аккаунт есть, мы отправили на его почту ссылку для нового пароля.
             Ссылка действует 1 час. Проверьте и папку "Спам".

@@ -3,8 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
-// Сюда ведёт ссылка из письма: /reset-password?token=...
-// Игрок два раза вводит новый пароль, и мы сразу пускаем его на сайт.
+// /reset-password?token=...
 export function ResetPasswordPage() {
   const { resetPassword } = useAuth()
   const navigate = useNavigate()
@@ -20,7 +19,6 @@ export function ResetPasswordPage() {
     event.preventDefault()
     setError('')
 
-    // проверяем сами, чтобы не ждать ответа сервера
     if (password.length < 8 || password.length > 128) {
       setError('Пароль должен быть от 8 до 128 символов')
       return
@@ -40,7 +38,7 @@ export function ResetPasswordPage() {
     }
   }
 
-  // без кода в ссылке менять пароль нечем
+  // без токена делать нечего
   if (!token) {
     return (
       <div className="auth-page">

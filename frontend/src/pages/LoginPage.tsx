@@ -1,15 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ApiError } from '../api/client'
+import { EyeIcon } from '../components/EyeIcon'
 import { ResendEmailButton } from '../components/ResendEmailButton'
 import { useAuth } from '../context/AuthContext'
 
-// Страница входа и регистрации.
-// Поля проверяем ещё до отправки, ошибки показываем под каждым полем.
 
 type Mode = 'login' | 'register'
 
-// ошибки по полям: если поле в порядке, его тут нет
+// нет ключа - поле ок
 type FieldErrors = {
   login?: string
   email?: string
@@ -17,10 +16,10 @@ type FieldErrors = {
   passwordAgain?: string
 }
 
-// простая проверка: что-то@что-то.что-то
+// x@y.z, не строже
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-// проверяем поля так же, как это делает сервер
+// те же правила, что на сервере
 function validate(
   mode: Mode,
   loginValue: string,
@@ -51,7 +50,6 @@ function validate(
   return errors
 }
 
-// текст на главной кнопке: во время запроса показываем, что идёт работа
 function submitText(mode: Mode, busy: boolean) {
   if (mode === 'login') {
     return busy ? 'Входим...' : 'Войти'
@@ -59,7 +57,6 @@ function submitText(mode: Mode, busy: boolean) {
   return busy ? 'Создаём...' : 'Создать аккаунт'
 }
 
-// маленький компонент: ошибка под полем или серая подсказка, если ошибки нет
 function FieldNote({ error, hint }: { error?: string; hint?: string }) {
   if (error) {
     return (
@@ -83,34 +80,30 @@ export function LoginPage() {
   const [loginValue, setLoginValue] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  // второй раз пароль - только при регистрации, чтобы не ошибиться в нём
   const [passwordAgain, setPasswordAgain] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
-  // ошибка от сервера, например "Неверный логин или пароль"
-  const [error, setError] = useState('')
+  const [error, setError] = useState('') // с сервера
   const [busy, setBusy] = useState(false)
-  // почта, на которую ушло письмо после регистрации (пусто - ещё не регистрировались)
+  // куда ушло письмо, пусто - ещё не регались
   const [sentTo, setSentTo] = useState('')
-  // вход не пустили, потому что почта не подтверждена
+  // почта не подтверждена
   const [needsVerify, setNeedsVerify] = useState(false)
 
-  // уже вошёл? тогда нечего тут делать
   if (status === 'authed') {
     return <Navigate to="/" replace />
   }
 
-  // куда вернуть игрока после входа (ProtectedRoute положил это в state)
+  // откуда редиректнули
   const goBackTo = (location.state as { from?: string } | null)?.from ?? '/'
   const isRegister = mode === 'register'
 
   async function handleSubmit(event: FormEvent) {
-    // без этого браузер перезагрузит страницу при отправке формы
     event.preventDefault()
     setError('')
     setNeedsVerify(false)
 
-    // сначала проверяем сами: если что-то не так, на сервер не идём
+    // с ошибками на сервер не идём
     const cleanLogin = loginValue.trim()
     const found = validate(mode, cleanLogin, email.trim(), password, passwordAgain)
     setFieldErrors(found)
@@ -122,14 +115,14 @@ export function LoginPage() {
         await login(cleanLogin, password)
         navigate(goBackTo, { replace: true })
       } else {
-        // войти пока нельзя, показываем экран "проверьте почту"
+        // дальше экран "проверьте почту"
         setSentTo(await register(cleanLogin, email.trim(), password))
         setPassword('')
         setPasswordAgain('')
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Что-то пошло не так')
-      // 403 - пароль верный, но почта не подтверждена
+      // 403 = почта не подтверждена
       if (err instanceof ApiError && err.status === 403) {
         setNeedsVerify(true)
       }
@@ -138,7 +131,7 @@ export function LoginPage() {
     }
   }
 
-  // смена вкладки: пароль очищаем, логин оставляем
+  // логин оставляем, пароль стираем
   function switchMode(newMode: Mode) {
     setMode(newMode)
     setPassword('')
@@ -148,7 +141,6 @@ export function LoginPage() {
     setNeedsVerify(false)
   }
 
-  // после регистрации вместо формы показываем, что делать дальше
   if (sentTo) {
     return (
       <div className="auth-page">
@@ -180,7 +172,7 @@ export function LoginPage() {
     <div className="auth-page">
       <h1 className="auth-logo">Industry Dominion</h1>
 
-      {/* noValidate - проверку делаем сами, чтобы показать ошибки под полями */}
+      {/* noValidate - валидация своя */}
       <form className="panel auth-box" onSubmit={handleSubmit} noValidate>
         <div className="tabs">
           <button
@@ -211,7 +203,6 @@ export function LoginPage() {
           <FieldNote error={fieldErrors.login} hint={isRegister ? 'От 3 до 32 символов' : ''} />
         </div>
 
-        {/* поле email нужно только при регистрации */}
         {isRegister && (
           <div className="field">
             <label htmlFor="email">Email</label>
@@ -238,14 +229,14 @@ export function LoginPage() {
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={Boolean(fieldErrors.password)}
             />
-            {/* type="button", иначе клик по кнопке отправит форму */}
+            {/* type="button" - иначе сабмит. иконка, чтобы кнопка не прыгала */}
             <button
               type="button"
               className="toggle-password"
               aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
               onClick={() => setShowPassword(!showPassword)}
             >
-              {showPassword ? 'Скрыть' : 'Показать'}
+              <EyeIcon open={showPassword} />
             </button>
           </div>
           <FieldNote error={fieldErrors.password} hint={isRegister ? 'От 8 до 128 символов' : ''} />

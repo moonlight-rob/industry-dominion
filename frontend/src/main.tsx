@@ -6,8 +6,6 @@ import { AuthProvider } from './context/AuthContext'
 import { SettingsProvider } from './context/SettingsContext'
 import './styles/global.css'
 
-// Точка входа. Тут приложение "надевает" роутер и общие контексты
-// и рисуется внутри <div id="root"> из index.html.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>

@@ -6,14 +6,13 @@ import { QuickMatchQueue } from '../components/play/QuickMatchQueue'
 import { useAuth } from '../context/AuthContext'
 import type { Lobby } from '../mocks/data'
 
-// Страница "Играть" показывает одно из четырёх состояний.
-// Какое именно - хранится в view.
+// Что сейчас на экране: меню, поиск, создание лобби или само лобби.
 type View = 'menu' | 'queue' | 'create' | 'lobby'
 
 export function PlayPage() {
   const { user } = useAuth()
   const [view, setView] = useState<View>('menu')
-  // лобби, в котором мы сейчас сидим
+  // Лобби, где мы сейчас сидим.
   const [lobby, setLobby] = useState<Lobby | null>(null)
 
   function enterLobby(newLobby: Lobby) {

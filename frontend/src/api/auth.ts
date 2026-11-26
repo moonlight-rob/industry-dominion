@@ -1,6 +1,6 @@
 import { apiRequest } from './client'
 
-// Что сервер отвечает на вход и на подтверждение почты
+// ответ на вход и подтверждение почты
 export type AuthResponse = {
   token: string
   username: string
@@ -9,7 +9,7 @@ export type AuthResponse = {
 export type Me = {
   username: string
   email: string
-  // свежий токен, чтобы вход продлевался при каждом визите
+  // каждый раз новый, чтобы вход продлевался
   token: string
 }
 
@@ -20,7 +20,7 @@ export function loginRequest(login: string, password: string) {
   })
 }
 
-// после регистрации токена нет, сервер только говорит, куда ушло письмо
+// токена тут нет, только куда ушло письмо
 export function registerRequest(username: string, email: string, password: string) {
   return apiRequest<{ email: string }>('/api/register', {
     method: 'POST',
@@ -28,7 +28,6 @@ export function registerRequest(username: string, email: string, password: strin
   })
 }
 
-// token - это кусок ссылки из письма
 export function verifyEmailRequest(token: string) {
   return apiRequest<AuthResponse>('/api/verify-email', {
     method: 'POST',
@@ -43,7 +42,6 @@ export function resendVerificationRequest(login: string) {
   })
 }
 
-// просим письмо со ссылкой на сброс пароля
 export function forgotPasswordRequest(login: string) {
   return apiRequest<{ ok: boolean }>('/api/forgot-password', {
     method: 'POST',
@@ -51,7 +49,7 @@ export function forgotPasswordRequest(login: string) {
   })
 }
 
-// token - кусок ссылки из письма, password - новый пароль
+// token из ссылки в письме
 export function resetPasswordRequest(token: string, password: string) {
   return apiRequest<AuthResponse>('/api/reset-password', {
     method: 'POST',

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
-// Пункты меню. Хочешь новый раздел - добавь строчку сюда.
 const links = [
   { to: '/play', title: 'Играть' },
   { to: '/profile', title: 'Профиль' },
@@ -14,10 +13,10 @@ const links = [
 
 export function Header() {
   const { user, logout } = useAuth()
-  // открыто ли меню на телефоне
+  // Бургер на телефоне открыт или нет.
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // после клика по пункту меню на телефоне его надо закрыть
+  // Ткнули в пункт - закрываем меню, а то оно так и висит.
   const closeMenu = () => setMenuOpen(false)
 
   return (
@@ -37,7 +36,7 @@ export function Header() {
 
       <nav className="nav">
         {links.map((link) => (
-          // NavLink сам добавляет класс active, если мы сейчас на этой странице
+          // Класс active NavLink вешает сам, ничего делать не надо.
           <NavLink key={link.to} to={link.to} onClick={closeMenu}>
             {link.title}
           </NavLink>

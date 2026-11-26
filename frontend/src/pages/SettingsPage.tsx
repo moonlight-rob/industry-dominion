@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { defaultSettings, useSettings, type Keybinds, type Settings } from '../context/SettingsContext'
 
 const keybindTitles: Record<keyof Keybinds, string> = {
-  attack: 'В атаку / завершить ход',
+  attack: 'Завершить ход',
   draw: 'Взять карту за действие',
   log: 'Открыть лог матча',
   emotes: 'Открыть эмоции',
@@ -10,35 +10,36 @@ const keybindTitles: Record<keyof Keybinds, string> = {
 
 export function SettingsPage() {
   const { settings, saveSettings } = useSettings()
-  // правим копию, а в настоящие настройки кладём только по кнопке "Сохранить"
+  // Правим копию, а настоящие настройки меняем только по "Сохранить".
   const [draft, setDraft] = useState<Settings>(settings)
-  // какой бинд сейчас ждёт нажатия клавиши
+  // Какой бинд сейчас ждёт клавишу.
   const [waitingFor, setWaitingFor] = useState<keyof Keybinds | null>(null)
   const [message, setMessage] = useState('')
 
-  // пока ждём клавишу, слушаем клавиатуру
   useEffect(() => {
     if (!waitingFor) return
 
     function onKey(event: KeyboardEvent) {
       event.preventDefault()
-      // Esc отменяет переназначение
+      // Esc - передумали.
       if (event.key === 'Escape') {
         setWaitingFor(null)
         return
       }
-      const key = event.key === ' ' ? 'Space' : event.key.length === 1 ? event.key.toUpperCase() : event.key
+      let key = event.key
+      if (key === ' ') key = 'Space'
+      else if (key.length === 1) key = key.toUpperCase()
       setDraft((old) => ({ ...old, keybinds: { ...old.keybinds, [waitingFor as string]: key } }))
       setWaitingFor(null)
       setMessage('')
     }
 
     window.addEventListener('keydown', onKey)
-    // убираем слушатель, чтобы не навешивать их по несколько штук
+    // Снимаем слушатель, а то их наберётся куча.
     return () => window.removeEventListener('keydown', onKey)
   }, [waitingFor])
 
-  // одна и та же клавиша на двух действиях - это ошибка
+  // Одна клавиша на два действия - так нельзя.
   const usedKeys = Object.values(draft.keybinds)
   const hasConflict = new Set(usedKeys).size !== usedKeys.length
 

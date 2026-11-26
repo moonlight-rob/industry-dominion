@@ -3,7 +3,7 @@ import { friends as startFriends, statusText, type Friend } from '../mocks/data'
 
 export function FriendsPage() {
   const [friends, setFriends] = useState<Friend[]>(startFriends)
-  // ники, которым отправили заявку, но они ещё не приняли
+  // Кому отправили заявку, а он ещё не принял.
   const [requests, setRequests] = useState<string[]>([])
   const [newName, setNewName] = useState('')
   const [error, setError] = useState('')
@@ -62,16 +62,17 @@ export function FriendsPage() {
 
           <h2>Список</h2>
           <div className="list">
-            {friends.map((friend) => (
-              <button
-                key={friend.username}
-                className={`list-item ${friend.status !== 'offline' ? 'online' : ''} ${friend.username === openName ? 'active' : ''}`}
-                onClick={() => setOpenName(friend.username)}
-              >
-                <b>{friend.username}</b>
-                <small>{statusText[friend.status]}</small>
-              </button>
-            ))}
+            {friends.map((friend) => {
+              let className = 'list-item'
+              if (friend.status !== 'offline') className += ' online'
+              if (friend.username === openName) className += ' active'
+              return (
+                <button key={friend.username} className={className} onClick={() => setOpenName(friend.username)}>
+                  <b>{friend.username}</b>
+                  <small>{statusText[friend.status]}</small>
+                </button>
+              )
+            })}
           </div>
           {friends.length === 0 && <p className="panel-empty">Пока никого. Добавьте первого друга!</p>}
         </section>

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 
-// Экран поиска соперника. Пока это имитация: просто тикает таймер.
+// Поиск соперника. По-честному тут пока только таймер тикает.
 
 export function QuickMatchQueue({ onCancel }: { onCancel: () => void }) {
   const [seconds, setSeconds] = useState(0)
 
   useEffect(() => {
-    // каждую секунду прибавляем по одной
     const timer = setInterval(() => setSeconds((s) => s + 1), 1000)
-    // когда уходим со страницы, таймер надо остановить, иначе он будет тикать вечно
+    // Уходим со страницы - глушим таймер, а то будет тикать вечно.
     return () => clearInterval(timer)
   }, [])
 
@@ -25,7 +24,7 @@ export function QuickMatchQueue({ onCancel }: { onCancel: () => void }) {
   )
 }
 
-// 75 секунд превращаем в "1:15"
+// Было 75 секунд, станет "1:15".
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = String(totalSeconds % 60).padStart(2, '0')

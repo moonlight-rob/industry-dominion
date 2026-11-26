@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { useLocalStorage } from '../hooks/useLocalStorage'
 import { matches } from '../mocks/data'
 
-// Внешний вид профиля. Пока хранится в браузере, потом переедет на сервер.
+// Как выглядит профиль. Пока что хранится только в браузере.
 type Look = {
   frame: string
   badges: string[]
@@ -26,11 +26,10 @@ export function ProfilePage() {
   const { user } = useAuth()
   const [look, saveLook] = useLocalStorage<Look>('dominion_profile', defaultLook)
 
-  // черновик формы: меняется сразу, а сохраняется только по кнопке
+  // Черновик. Меняется сразу, а сохраняем только по кнопке.
   const [draft, setDraft] = useState<Look>(look)
   const [saved, setSaved] = useState(false)
 
-  // статистику считаем из истории матчей
   const wins = matches.filter((m) => m.result === 'win').length
   const winRate = matches.length ? Math.round((wins / matches.length) * 100) : 0
 
@@ -127,7 +126,7 @@ export function ProfilePage() {
               <input
                 type="checkbox"
                 checked={draft.badges.includes(badge)}
-                // если уже выбрано три, остальные блокируем
+                // Три уже выбрали - остальные не даём.
                 disabled={!draft.badges.includes(badge) && draft.badges.length >= MAX_BADGES}
                 onChange={() => toggleBadge(badge)}
               />

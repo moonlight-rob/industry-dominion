@@ -3,3 +3,36 @@ __pycache__/
 *.pyc
 .venv/
 node_modules/
+
+# сборка фронта
+dist/
+
+# редакторы и локальные настройки
+.idea
+.vscode
+.claude/
+.mcp.json
+.bash_profile
+.bashrc
+.profile
+.zprofile
+.zshrc
+.gitconfig
+.gitmodules
+.ripgreprc
+
+# заметки, документы и презентация - только у нас
+CLAUDE.md
+claude-notes/
+docs/
+presentation/
+
+# черновики в корне: картинки, pdf, ТЗ, чужие файлы
+/*.png
+/*.jpg
+/*.pdf
+/*.odt
+/LoginPage.test.tsx
+
+# шпаргалки к защите - только у нас
+cheatsheets/

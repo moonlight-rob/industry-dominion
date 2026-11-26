@@ -16,7 +16,7 @@ export function CreateLobbyForm({ hostName, onCreate, onCancel }: Props) {
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     onCreate({
-      // пятизначный код комнаты, по нему друг сможет зайти в приватное лобби
+      // Код из пяти цифр, по нему друг заходит в закрытое лобби.
       id: String(Math.floor(10000 + Math.random() * 90000)),
       name: name.trim() || `Лобби ${hostName}`,
       host: hostName,
@@ -24,7 +24,7 @@ export function CreateLobbyForm({ hostName, onCreate, onCancel }: Props) {
       mode,
       spectators,
     })
-    // isPrivate пока ни на что не влияет, сервер лобби ещё не готов
+    // isPrivate пока ни на что не влияет, сервера лобби ещё нет.
   }
 
   return (

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Одноразовая настройка на сервере: создаёт .env с секретами, если его ещё нет.
-# Запуск: ssh user@server 'bash /opt/industry-dominion/deploy/server-setup.sh'
+# один раз на сервере: делает .env с секретами, если его нет
+# ssh user@server 'bash /opt/industry-dominion/deploy/server-setup.sh'
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

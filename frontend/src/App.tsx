@@ -16,23 +16,23 @@ import { SettingsPage } from './pages/SettingsPage'
 import { ShopPage } from './pages/ShopPage'
 import { VerifyEmailPage } from './pages/VerifyEmailPage'
 
-// Карта сайта: какой адрес какую страницу открывает.
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
-      {/* сюда ведёт ссылка из письма после регистрации */}
+      {/* ссылка из письма */}
       <Route path="/verify" element={<VerifyEmailPage />} />
-      {/* забыл пароль: сначала просим письмо, потом по ссылке задаём новый */}
+      {/* сброс пароля */}
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-      {/* всё, что ниже, видно только после входа */}
+      {/* дальше только после входа */}
       <Route element={<ProtectedRoute />}>
+        {/* стол без шапки, выход через меню стола */}
+        <Route path="/game" element={<GamePage />} />
         <Route element={<Layout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/play" element={<PlayPage />} />
-          <Route path="/game" element={<GamePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/friends" element={<FriendsPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
@@ -42,7 +42,6 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* любой другой адрес */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   )

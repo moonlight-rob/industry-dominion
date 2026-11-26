@@ -1,9 +1,6 @@
 import { useState } from 'react'
 import { lobbies, modeText, type Lobby } from '../../mocks/data'
 
-// Список открытых лобби с фильтром. Клик по строке выбирает лобби,
-// кнопка внизу заходит в выбранное.
-
 type Filter = 'all' | 'rank' | 'casual'
 
 export function LobbyBrowser({ onJoin }: { onJoin: (lobby: Lobby) => void }) {
@@ -12,7 +9,7 @@ export function LobbyBrowser({ onJoin }: { onJoin: (lobby: Lobby) => void }) {
 
   const visible = lobbies.filter((lobby) => filter === 'all' || lobby.mode === filter)
   const selected = lobbies.find((lobby) => lobby.id === selectedId)
-  // в полное лобби зайти нельзя, игра только один на один
+  // Игра один на один, так что в полное лобби не пускаем.
   const canJoin = selected !== undefined && selected.players < 2
 
   return (

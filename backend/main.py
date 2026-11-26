@@ -19,16 +19,16 @@ engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
 JWT_SECRET = os.environ["JWT_SECRET"]
 ph = PasswordHasher()
 
-# почта: письма шлём через Resend, без ключа просто пишем письмо в лог (для разработки)
+# письма через Resend. нет ключа - только в лог
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
 MAIL_FROM = os.environ.get("MAIL_FROM", "Industry Dominion <noreply@card-game.white-blue.uk>")
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:5173")
 
-VERIFY_LINK_LIFETIME = timedelta(hours=24)  # сколько живёт ссылка из письма
-RESET_LINK_LIFETIME = timedelta(hours=1)  # ссылка на сброс пароля живёт меньше
-RESEND_PAUSE = timedelta(seconds=60)  # не чаще одного письма в минуту на аккаунт
+VERIFY_LINK_LIFETIME = timedelta(hours=24)  # ссылка из письма
+RESET_LINK_LIFETIME = timedelta(hours=1)  # сброс - короче
+RESEND_PAUSE = timedelta(seconds=60)  # 1 письмо в минуту
 
-# логгер uvicorn, чтобы сообщения были видны в docker compose logs
+# логгер uvicorn, видно в docker compose logs
 log = logging.getLogger("uvicorn.error")
 
 
@@ -45,19 +45,19 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(
         default=lambda: datetime.now(timezone.utc)
     )
-    # подтверждение почты: в базе храним не саму ссылку, а её хеш
+    # в базе только хеш токена
     email_verified: Mapped[bool] = mapped_column(default=False)
     verify_token_hash: Mapped[str | None] = mapped_column(String(64))
     verify_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # сброс пароля: такая же схема, отдельная ссылка
+    # то же для сброса
     reset_token_hash: Mapped[str | None] = mapped_column(String(64))
     reset_sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # токены, выданные до этого момента, больше не действуют
+    # jwt старше - недействительны
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 def add_missing_columns():
-    # create_all не меняет уже созданную таблицу, поэтому новые столбцы добавляем сами
+    # миграций нет, create_all старую таблицу не трогает - докидываем столбцы руками
     existing = {column["name"] for column in inspect(engine).get_columns("users")}
     new_columns = {
         "email_verified": "BOOLEAN NOT NULL DEFAULT FALSE",
@@ -73,7 +73,7 @@ def add_missing_columns():
                 conn.execute(text(f"ALTER TABLE users ADD COLUMN {name} {sql_type}"))
 
 
-Base.metadata.create_all(engine)  # создаёт таблицы при старте
+Base.metadata.create_all(engine)  # таблицы при старте
 add_missing_columns()
 if not RESEND_API_KEY:
     log.warning("RESEND_API_KEY не задан: письма не отправляются, ссылки будут в логе")
@@ -109,7 +109,7 @@ def make_token(user: User) -> str:
     now = datetime.now(timezone.utc)
     payload = {
         "sub": str(user.id),
-        "iat": int(now.timestamp()),  # когда выдан, нужно для сброса пароля
+        "iat": int(now.timestamp()),  # для отзыва после смены пароля
         "exp": now + timedelta(days=7),
     }
     return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
@@ -120,14 +120,14 @@ def hash_token(token: str) -> str:
 
 
 def as_utc(moment: datetime) -> datetime:
-    # SQLite возвращает время без пояса, Postgres с поясом. Приводим к одному виду
+    # sqlite без tz, postgres с tz
     if moment.tzinfo is None:
         return moment.replace(tzinfo=timezone.utc)
     return moment
 
 
 def passed_since(moment: datetime | None, period: timedelta) -> bool:
-    # прошло ли period с момента moment (нет даты - считаем, что прошло)
+    # нет даты = прошло
     if moment is None:
         return True
     return datetime.now(timezone.utc) - as_utc(moment) > period
@@ -140,7 +140,7 @@ def find_user(db: Session, login: str) -> User | None:
 
 
 def new_verify_link(user: User) -> str:
-    # каждая новая ссылка заменяет старую, старая перестаёт работать
+    # новая ссылка убивает старую
     token = secrets.token_urlsafe(32)
     user.verify_token_hash = hash_token(token)
     user.verify_sent_at = datetime.now(timezone.utc)
@@ -152,7 +152,7 @@ def send_email(email: str, subject: str, html: str, link: str):
         log.warning("Письмо для %s не отправлено (нет ключа). Ссылка: %s", email, link)
         return
 
-    # письмо уходит в фоне, после ответа игроку, поэтому ошибку можем только записать в лог
+    # фоновая задача, ответ уже ушёл - только лог
     try:
         response = httpx.post(
             "https://api.resend.com/emails",
@@ -188,7 +188,7 @@ def send_reset_email(email: str, username: str, link: str):
 
 
 def free_abandoned_accounts(db: Session, username: str, email: str):
-    # если кто-то занял логин или почту и не подтвердил за сутки, освобождаем их
+    # неподтверждённых старше суток удаляем, логин/почта свободны
     candidates = db.scalars(
         select(User).where(or_(User.username == username, User.email == email))
     )
@@ -217,7 +217,7 @@ def register(data: RegisterIn, background: BackgroundTasks):
         except IntegrityError:
             raise HTTPException(409, "Логин или email уже заняты")
 
-    # токен для входа не выдаём: сначала надо подтвердить почту
+    # без подтверждения почты токена нет
     background.add_task(send_verify_email, email, data.username, link)
     return {"email": email}
 
@@ -232,7 +232,7 @@ def login(data: LoginIn):
             ph.verify(user.password_hash, data.password)
         except VerifyMismatchError:
             raise HTTPException(401, "Неверный логин или пароль")
-        # про почту говорим только после верного пароля, чтобы не подсказывать чужим
+        # про почту - только после верного пароля
         if not user.email_verified:
             raise HTTPException(403, "Почта не подтверждена. Проверьте письмо")
         return {"token": make_token(user), "username": user.username}
@@ -250,9 +250,9 @@ def verify_email(data: VerifyIn):
             raise HTTPException(400, "Ссылка устарела. Отправьте письмо ещё раз")
 
         user.email_verified = True
-        user.verify_token_hash = None  # одна ссылка - один раз
+        user.verify_token_hash = None  # одноразовая
         db.commit()
-        # почта подтверждена, сразу пускаем на сайт
+        # сразу логиним
         return {"token": make_token(user), "username": user.username}
 
 
@@ -260,7 +260,7 @@ def verify_email(data: VerifyIn):
 def resend_verification(data: ResendIn, background: BackgroundTasks):
     with Session(engine) as db:
         user = find_user(db, data.login)
-        # нет такого аккаунта или он уже подтверждён - молча ничего не делаем
+        # нет аккаунта / уже подтверждён - молчим
         if not user or user.email_verified:
             return {"ok": True}
         if not passed_since(user.verify_sent_at, RESEND_PAUSE):
@@ -276,8 +276,7 @@ def resend_verification(data: ResendIn, background: BackgroundTasks):
 def forgot_password(data: ResendIn, background: BackgroundTasks):
     with Session(engine) as db:
         user = find_user(db, data.login)
-        # отвечаем одинаково, есть аккаунт или нет, чтобы по ответу нельзя было
-        # проверять чужие почты
+        # ответ всегда одинаковый, чтобы не проверяли чужие почты
         if not user:
             return {"ok": True}
         if not passed_since(user.reset_sent_at, RESEND_PAUSE):
@@ -304,10 +303,10 @@ def reset_password(data: ResetPasswordIn):
             raise HTTPException(400, "Ссылка устарела. Запросите сброс ещё раз")
 
         user.password_hash = ph.hash(data.password)
-        user.reset_token_hash = None  # одна ссылка - один раз
-        # время с точностью до секунды, как iat в токене
+        user.reset_token_hash = None  # одноразовая
+        # секунды, как iat
         user.password_changed_at = datetime.now(timezone.utc).replace(microsecond=0)
-        # письмо дошло до этой почты, значит она точно настоящая
+        # раз письмо дошло - почта живая
         user.email_verified = True
         user.verify_token_hash = None
         db.commit()
@@ -326,10 +325,9 @@ def me(authorization: str = Header(default="")):
         user = db.get(User, int(payload["sub"]))
         if not user:
             raise HTTPException(401, "Нужна авторизация")
-        # пароль сменили после выдачи токена - старый вход больше не действует
+        # пароль меняли после iat - токен мёртвый
         issued_at = payload.get("iat", 0)
         if user.password_changed_at and issued_at < as_utc(user.password_changed_at).timestamp():
             raise HTTPException(401, "Пароль был изменён, войдите заново")
-        # сайт спрашивает /api/me при каждом открытии, тут же выдаём новый токен на 7 дней.
-        # Так тот, кто заходит хотя бы раз в неделю, никогда не вылетает
+        # /api/me дёргается при каждом заходе - продлеваем токен ещё на 7 дней
         return {"username": user.username, "email": user.email, "token": make_token(user)}
