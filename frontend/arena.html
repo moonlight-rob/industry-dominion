@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Industry Dominion - Арена</title>
+    <style>
+        @import url('https://googleapis.com');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Play', sans-serif; user-select: none; }
+
+        body {
+            background-color: #120d0a;
+            /* ВАШ ФОН АРЕНЫ */
+            background-image: url('images/arena_bg.jpg'), radial-gradient(circle at 50% 30%, #3b2618 0%, #090b0e 100%);
+            background-size: cover;
+            background-position: center;
+            color: #e6dfd5;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            padding: 6px 0;
+        }
+
+        /* ВЕРХНЯЯ ПАНЕЛЬ */
+        .top-bar { display: flex; justify-content: center; align-items: center; padding: 4px 15px; position: relative; z-index: 5; }
+        .hp-bar-container { width: 240px; height: 22px; background: #1a120e; border: 3px solid #6b4c35; border-radius: 4px; position: relative; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.9); }
+        .hp-fill-enemy { height: 100%; width: 100%; background: linear-gradient(90deg, #7f1d1d, #dc2626); transition: width 0.3s ease; }
+        .hp-fill-player { height: 100%; width: 100%; background: linear-gradient(90deg, #1d4ed8, #38bdf8); transition: width 0.3s ease; }
+        .hp-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Share Tech Mono', monospace; font-weight: bold; font-size: 0.85rem; text-shadow: 1px 1px 2px #000; }
+        .exit-btn { position: absolute; right: 12px; top: 2px; background: #2a221e; border: 2px solid #543d2b; color: #da731f; padding: 4px 10px; cursor: pointer; font-weight: bold; border-radius: 4px; font-size: 0.8rem; }
+
+        /* ДОСКА 5x2 */
+        .board-wrapper { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 10px; flex-grow: 1; min-height: 0; }
+        .left-pipe-panel { display: flex; flex-direction: column; align-items: center; gap: 8px; background: linear-gradient(90deg, #2b1d14, #17100b); border: 3px solid #6b4c35; padding: 8px 6px; border-radius: 8px; }
+        .deck-box { width: 42px; height: 58px; border-radius: 4px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 3px; font-family: 'Share Tech Mono', monospace; font-weight: bold; font-size: 0.85rem; border: 2px solid #8c6345; }
+        .deck-enemy { background: #5c1919; }
+        .deck-player { background: #17365c; }
+        .nixie-timer { background: #120804; border: 2px solid #b56931; color: #ff7700; font-family: 'Share Tech Mono', monospace; font-size: 1.3rem; padding: 4px 8px; border-radius: 4px; text-shadow: 0 0 10px #ff7700; }
+
+        .parchment-board {
+            background: rgba(216, 204, 184, 0.92);
+            border: 4px solid #4a3629;
+            box-shadow: 0 0 0 2px #8c6345, 0 10px 25px rgba(0,0,0,0.9);
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .board-divider { height: 2px; background: #9e8e75; width: 100%; position: relative; }
+        .board-divider::after { content: '⚙️'; position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #d8ccb8; padding: 0 4px; font-size: 0.8rem; }
+        .lane-row { display: flex; gap: 8px; }
+
+        /* СЛОТЫ И КАРТЫ (Пропорции под ваши шаблоны!) */
+        .board-slot {
+            width: 88px; height: 126px;
+            border: 2px dashed #8f7e65;
+            background: rgba(138, 121, 93, 0.18);
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .board-slot.valid-target { border: 2px solid #0284c7; background: rgba(56, 189, 248, 0.3); cursor: pointer; box-shadow: 0 0 12px rgba(56, 189, 248, 0.7); }
+
+        .end-turn-btn { width: 66px; height: 66px; border-radius: 50%; background: radial-gradient(circle, #d97706 0%, #78350f 100%); border: 3px solid #fbbf24; color: #fff; font-weight: bold; font-size: 0.75rem; cursor: pointer; box-shadow: 0 0 15px rgba(217, 119, 6, 0.7); text-transform: uppercase; }
+        .end-turn-btn:disabled { filter: grayscale(1); cursor: not-allowed; }
+
+        /* НИЖНЯЯ ЗОНА */
+        .bottom-area { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-bottom: 4px; z-index: 5; }
+        .player-status-row { display: flex; align-items: center; gap: 10px; }
+        .energy-orbs { display: flex; gap: 4px; background: #1a120e; padding: 4px 8px; border: 2px solid #6b4c35; border-radius: 20px; }
+        .orb { width: 14px; height: 14px; border-radius: 50%; background: #1e293b; border: 1px solid #475569; }
+        .orb.active { background: radial-gradient(circle at 30% 30%, #7dd3fc, #0284c7); box-shadow: 0 0 8px #38bdf8; border-color: #bae6fd; }
+
+        .hand-container { display: flex; gap: 6px; height: 130px; align-items: center; justify-content: center; }
+
+        /* ВЕРСТКА ПОВЕРХ ВАШИХ ЦЕЛЬНЫХ ШАБЛОНОВ КАРТ */
+        .game-card {
+            width: 88px; height: 126px;
+            background-color: #2b1e16;
+            background-size: 100% 100%; /* Растягивает ваш шаблон ровно по границам */
+            background-repeat: no-repeat;
+            border-radius: 5px;
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.85);
+        }
+        .hand-container .game-card:hover { transform: translateY(-10px); z-index: 5; }
+        .game-card.selected { transform: translateY(-14px) scale(1.05); box-shadow: 0 0 0 2px #38bdf8, 0 0 18px #38bdf8; }
+
+        /* Позиционирование цифр ровно в ваши коричневые кружки сверху */
+        .card-cost-val, .card-atk-val {
+            position: absolute;
+            top: 4%;
+            width: 22%;
+            height: 15%;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Share Tech Mono', monospace;
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: #fff;
+            text-shadow: 1px 1px 2px #000, 0 0 5px #000;
+        }
+        .card-cost-val { left: 4%; color: #7dd3fc; } /* Слева — Цена */
+        .card-atk-val { right: 4%; color: #fca5a5; } /* Справа — Атака */
+
+        /* Текст и HP ровно в нижнем пергаментном прямоугольнике вашего шаблона */
+        .card-parchment-zone {
+            position: absolute;
+            top: 53%;
+            left: 8%;
+            right: 8%;
+            bottom: 7%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            padding: 2px;
+        }
+
+        .card-title {
+            font-size: 0.62rem;
+            font-weight: 800;
+            color: #2b1a0e;
+            line-height: 1;
+            text-transform: uppercase;
+        }
+
+        .card-desc {
+            font-size: 0.52rem;
+            color: #3d2817;
+            line-height: 1.05;
+            overflow: hidden;
+        }
+
+        .card-hp-pill {
+            background: #14532d;
+            border: 1px solid #4ade80;
+            color: #fff;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.68rem;
+            font-weight: bold;
+            padding: 0 6px;
+            border-radius: 3px;
+        }
+
+        /* Увеличенный просмотр карты по долгому нажатию / клику ПКМ */
+        #card-zoom-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 200;
+            display: none; align-items: center; justify-content: center; flex-direction: column; gap: 15px;
+        }
+        #card-zoom-modal .game-card {
+            width: 240px; height: 344px; cursor: default; transform: none !important;
+        }
+        #card-zoom-modal .card-cost-val, #card-zoom-modal .card-atk-val { font-size: 2.2rem; }
+        #card-zoom-modal .card-title { font-size: 1.2rem; margin-top: 6px; }
+        #card-zoom-modal .card-desc { font-size: 0.95rem; line-height: 1.25; }
+        #card-zoom-modal .card-hp-pill { font-size: 1.3rem; padding: 2px 14px; }
+
+        .battle-toast {
+            position: fixed; top: 45px; left: 50%; transform: translateX(-50%);
+            background: rgba(15, 20, 26, 0.95); border: 1px solid #da731f; color: #da731f;
+            padding: 5px 14px; border-radius: 4px; font-family: 'Share Tech Mono', monospace;
+            font-size: 0.85rem; pointer-events: none; opacity: 0; transition: opacity 0.3s; z-index: 100; white-space: nowrap;
+        }
+
+        /* МОБИЛЬНАЯ АДАПТАЦИЯ */
+        @media (max-width: 768px) {
+            .left-pipe-panel { display: none; }
+            .hp-bar-container { width: 170px; height: 18px; }
+            .board-slot, .game-card { width: 58px; height: 84px; }
+            .card-cost-val, .card-atk-val { font-size: 0.7rem; }
+            .card-desc { display: none; } /* На мелких картах прячем мелкий текст, он виден при увеличении */
+            .card-title { font-size: 0.48rem; }
+            .card-hp-pill { font-size: 0.55rem; padding: 0 3px; }
+            .lane-row { gap: 4px; }
+            .parchment-board { padding: 6px; gap: 6px; }
+            .end-turn-btn { width: 50px; height: 50px; font-size: 0.6rem; }
+            .hand-container { height: 90px; gap: 4px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="battle-toast" id="battle-toast">Ваш ход!</div>
+
+    <div id="card-zoom-modal" onclick="this.style.display='none'">
+        <div id="zoom-card-container"></div>
+        <div style="color: #a3968a; font-size: 0.85rem;">Нажмите в любое место, чтобы закрыть</div>
+    </div>
+
+    <div class="top-bar">
+        <div class="hp-bar-container">
+            <div class="hp-fill-enemy" id="enemy-hp-bar"></div>
+            <div class="hp-text" id="enemy-hp-text">25 / 25</div>
+        </div>
+        <button class="exit-btn" onclick="window.location.href='lobby.html'">🏳️ Сдаться</button>
+    </div>
+
+    <div class="board-wrapper">
+        <div class="left-pipe-panel">
+            <div class="deck-box deck-enemy">18</div>
+            <div class="nixie-timer" id="turn-timer">58</div>
+            <div class="deck-box deck-player">15</div>
+        </div>
+
+        <div class="parchment-board">
+            <div class="lane-row" id="enemy-lanes"></div>
+            <div class="board-divider"></div>
+            <div class="lane-row" id="player-lanes"></div>
+        </div>
+
+        <button class="end-turn-btn" id="end-turn-btn" onclick="endPlayerTurn()">Конец<br>хода</button>
+    </div>
+
+    <div class="bottom-area">
+        <div class="player-status-row">
+            <div class="hp-bar-container">
+                <div class="hp-fill-player" id="player-hp-bar"></div>
+                <div class="hp-text" id="player-hp-text">25 / 25</div>
+            </div>
+            <div class="energy-orbs" id="energy-orbs"></div>
+        </div>
+
+        <div class="hand-container" id="player-hand"></div>
+    </div>
+
+    <script>
+        const CARD_DATABASE = [
+            { id: 'sniper', name: 'Стрелок Гильдии', cost: 1, atk: 2, hp: 2, img: 'images/sniper.jpg', desc: 'При выходе наносит 1 урон врагу напротив.' },
+            { id: 'assassin', name: 'Тень Завода №7', cost: 2, atk: 3, hp: 2, img: 'images/assassin.jpg', desc: 'Скрытный клинок: высокий урон за малую цену.' },
+            { id: 'golem', name: 'Паровой Голем', cost: 4, atk: 4, hp: 6, img: 'images/golem.jpg', desc: 'Броня: получает на 1 ед. урона меньше.' },
+            { id: 'bomber', name: 'Детонатор', cost: 2, atk: 1, hp: 2, img: 'images/bomber.jpg', desc: 'При гибели взрывается на 3 урона врагу напротив.' }
+        ];
+
+        let state = {
+            playerHp: 25, enemyHp: 25,
+            maxEnergy: 2, currentEnergy: 2,
+            playerBoard: [null, null, null, null, null],
+            enemyBoard: [null, null, null, null, null],
+            playerHand: [], selectedHandIndex: null,
+            isPlayerTurn: true, timer: 58
+        };
+
+        function initGame() {
+            for (let i = 0; i < 4; i++) drawCardToHand();
+            state.enemyBoard[2] = createCardInstance('sniper');
+
+            renderAll();
+            showToast("Удерживайте карту, чтобы прочитать описание!");
+
+            setInterval(() => {
+                if (state.isPlayerTurn && state.timer > 0) {
+                    state.timer--;
+                    document.getElementById('turn-timer').textContent = state.timer < 10 ? '0' + state.timer : state.timer;
+                    if (state.timer === 0) endPlayerTurn();
+                }
+            }, 1000);
+        }
+
+        function createCardInstance(cardId) {
+            const template = CARD_DATABASE.find(c => c.id === cardId);
+            return { ...template, currentHp: template.hp };
+        }
+
+        function drawCardToHand() {
+            if (state.playerHand.length >= 5) return;
+            const randomTemplate = CARD_DATABASE[Math.floor(Math.random() * CARD_DATABASE.length)];
+            state.playerHand.push(createCardInstance(randomTemplate.id));
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('battle-toast');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 2400);
+        }
+
+        function renderAll() {
+            document.getElementById('player-hp-text').textContent = `${Math.max(0, state.playerHp)} / 25`;
+            document.getElementById('player-hp-bar').style.width = `${(Math.max(0, state.playerHp) / 25) * 100}%`;
+            document.getElementById('enemy-hp-text').textContent = `${Math.max(0, state.enemyHp)} / 25`;
+            document.getElementById('enemy-hp-bar').style.width = `${(Math.max(0, state.enemyHp) / 25) * 100}%`;
+
+            const orbContainer = document.getElementById('energy-orbs');
+            orbContainer.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const orb = document.createElement('div');
+                orb.className = 'orb' + (i < state.currentEnergy ? ' active' : '');
+                orbContainer.appendChild(orb);
+            }
+
+            const enemyLanesEl = document.getElementById('enemy-lanes');
+            enemyLanesEl.innerHTML = '';
+            state.enemyBoard.forEach(card => {
+                const slot = document.createElement('div');
+                slot.className = 'board-slot';
+                if (card) slot.appendChild(buildCardHTML(card));
+                enemyLanesEl.appendChild(slot);
+            });
+
+            const playerLanesEl = document.getElementById('player-lanes');
+            playerLanesEl.innerHTML = '';
+            state.playerBoard.forEach((card, idx) => {
+                const slot = document.createElement('div');
+                slot.className = 'board-slot';
+                if (!card && state.selectedHandIndex !== null && state.isPlayerTurn) {
+                    slot.classList.add('valid-target');
+                    slot.onclick = () => placeCardOnBoard(idx);
+                }
+                if (card) slot.appendChild(buildCardHTML(card));
+                playerLanesEl.appendChild(slot);
+            });
+
+            const handEl = document.getElementById('player-hand');
+            handEl.innerHTML = '';
+            state.playerHand.forEach((card, idx) => {
+                const cardEl = buildCardHTML(card);
+                if (state.selectedHandIndex === idx) cardEl.classList.add('selected');
+                cardEl.onclick = () => selectHandCard(idx);
+                handEl.appendChild(cardEl);
+            });
+        }
+
+        function buildCardHTML(card) {
+            const el = document.createElement('div');
+            el.className = 'game-card';
+            el.style.backgroundImage = `url('${card.img}')`;
+            el.innerHTML = `
+                <div class="card-cost-val">${card.cost}</div>
+                <div class="card-atk-val">${card.atk}</div>
+                <div class="card-parchment-zone">
+                    <div class="card-title">${card.name}</div>
+                    <div class="card-desc">${card.desc}</div>
+                    <div class="card-hp-pill">❤️ ${card.currentHp}</div>
+                </div>
+            `;
+
+            let pressTimer;
+            el.addEventListener('touchstart', () => { pressTimer = setTimeout(() => zoomCard(card), 450); });
+            el.addEventListener('touchend', () => clearTimeout(pressTimer));
+            el.addEventListener('contextmenu', (e) => { e.preventDefault(); zoomCard(card); });
+
+            return el;
+        }
+
+        function zoomCard(card) {
+            const modal = document.getElementById('card-zoom-modal');
+            const container = document.getElementById('zoom-card-container');
+            container.innerHTML = '';
+            const bigCard = buildCardHTML(card);
+            bigCard.querySelector('.card-desc').style.display = 'block';
+            container.appendChild(bigCard);
+            modal.style.display = 'flex';
+        }
+
+        function selectHandCard(index) {
+            if (!state.isPlayerTurn) return;
+            const card = state.playerHand[index];
+            if (card.cost > state.currentEnergy) {
+                showToast("Мало энергии пара!");
+                return;
+            }
+            state.selectedHandIndex = (state.selectedHandIndex === index) ? null : index;
+            renderAll();
+        }
+
+        function placeCardOnBoard(laneIndex) {
+            if (state.selectedHandIndex === null || state.playerBoard[laneIndex] !== null) return;
+
+            const card = state.playerHand[state.selectedHandIndex];
+            state.currentEnergy -= card.cost;
+            state.playerBoard[laneIndex] = card;
+            state.playerHand.splice(state.selectedHandIndex, 1);
+            state.selectedHandIndex = null;
+
+            if (card.id === 'sniper' && state.enemyBoard[laneIndex]) {
+                state.enemyBoard[laneIndex].currentHp -= 1;
+                showToast("Стрелок выстрелил при выходе (-1 HP)!");
+                checkDeadUnits();
+            }
+            renderAll();
+        }
+
+        async function endPlayerTurn() {
+            if (!state.isPlayerTurn) return;
+            state.isPlayerTurn = false;
+            state.selectedHandIndex = null;
+            document.getElementById('end-turn-btn').disabled = true;
+            renderAll();
+
+            showToast("Атака ваших машин!");
+            await sleep(600);
+
+            for (let i = 0; i < 5; i++) {
+                const attacker = state.playerBoard[i];
+                if (!attacker) continue;
+
+                const defender = state.enemyBoard[i];
+                if (defender) {
+                    let dmg = attacker.atk;
+                    if (defender.id === 'golem') dmg = Math.max(1, dmg - 1);
+                    defender.currentHp -= dmg;
+                } else {
+                    state.enemyHp -= attacker.atk;
+                }
+                checkDeadUnits();
+                renderAll();
+                await sleep(300);
+            }
+
+            if (checkWinCondition()) return;
+
+            showToast("Ход противника...");
+            await sleep(700);
+            botTurn();
+            renderAll();
+            await sleep(600);
+
+            showToast("Противник атакует!");
+            for (let i = 0; i < 5; i++) {
+                const attacker = state.enemyBoard[i];
+                if (!attacker) continue;
+
+                const defender = state.playerBoard[i];
+                if (defender) {
+                    let dmg = attacker.atk;
+                    if (defender.id === 'golem') dmg = Math.max(1, dmg - 1);
+                    defender.currentHp -= dmg;
+                } else {
+                    state.playerHp -= attacker.atk;
+                }
+                checkDeadUnits();
+                renderAll();
+                await sleep(300);
+            }
+
+            if (checkWinCondition()) return;
+
+            state.maxEnergy = Math.min(5, state.maxEnergy + 1);
+            state.currentEnergy = state.maxEnergy;
+            state.timer = 58;
+            drawCardToHand();
+            state.isPlayerTurn = true;
+            document.getElementById('end-turn-btn').disabled = false;
+            renderAll();
+            showToast("Ваш ход!");
+        }
+
+        function botTurn() {
+            const emptyLanes = [];
+            state.enemyBoard.forEach((c, idx) => { if (!c) emptyLanes.push(idx); });
+            if (emptyLanes.length === 0) return;
+
+            const randomLane = emptyLanes[Math.floor(Math.random() * emptyLanes.length)];
+            const randomCard = CARD_DATABASE[Math.floor(Math.random() * CARD_DATABASE.length)];
+            state.enemyBoard[randomLane] = createCardInstance(randomCard.id);
+        }
+
+        function checkDeadUnits() {
+            for (let i = 0; i < 5; i++) {
+                if (state.playerBoard[i] && state.playerBoard[i].currentHp <= 0) {
+                    if (state.playerBoard[i].id === 'bomber' && state.enemyBoard[i]) {
+                        state.enemyBoard[i].currentHp -= 3;
+                        showToast("💥 Детонатор взорвался!");
+                    }
+                    state.playerBoard[i] = null;
+                }
+                if (state.enemyBoard[i] && state.enemyBoard[i].currentHp <= 0) {
+                    if (state.enemyBoard[i].id === 'bomber' && state.playerBoard[i]) {
+                        state.playerBoard[i].currentHp -= 3;
+                        showToast("💥 Вражеский Детонатор взорвался!");
+                    }
+                    state.enemyBoard[i] = null;
+                }
+            }
+        }
+
+        function checkWinCondition() {
+            if (state.enemyHp <= 0) {
+                alert("🏆 ПОБЕДА! Котел противника уничтожен!");
+                window.location.href = 'lobby.html';
+                return true;
+            }
+            if (state.playerHp <= 0) {
+                alert("💀 ПОРАЖЕНИЕ! Ваша база разрушена.");
+                window.location.href = 'lobby.html';
+                return true;
+            }
+            return false;
+        }
+
+        function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+
+        initGame();
+    </script>
+</body>
+</html>
