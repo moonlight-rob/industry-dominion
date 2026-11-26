@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { modeText, type Lobby } from '../../mocks/data'
 
-// Комната лобби на двоих. Пока сервера нет, соперник "приходит" сам через пару секунд.
+// Комната на двоих. Сервера пока нет, поэтому соперник "приходит" сам.
 
 type Props = {
   lobby: Lobby
@@ -14,17 +14,17 @@ export function LobbyRoom({ lobby, myName, onLeave }: Props) {
   const navigate = useNavigate()
   const iAmHost = lobby.host === myName
 
-  // если лобби чужое, хозяин уже сидит внутри
+  // В чужом лобби хозяин уже сидит.
   const [opponent, setOpponent] = useState<string | null>(iAmHost ? null : lobby.host)
   const [opponentReady, setOpponentReady] = useState(!iAmHost)
   const [meReady, setMeReady] = useState(iAmHost)
-  // сколько секунд до старта, null значит отсчёт ещё не пошёл
+  // Секунды до старта. null - отсчёт ещё не начался.
   const [countdown, setCountdown] = useState<number | null>(null)
 
-  // имитация: в наше лобби через 2 секунды заходит гость и жмёт "готов"
+  // Понарошку: через 2 секунды заходит гость и сразу жмёт "готов".
   useEffect(() => {
     if (!iAmHost) return
-    const joinTimer = setTimeout(() => setOpponent('Guest_452'), 2000)
+    const joinTimer = setTimeout(() => setOpponent('guest_452'), 2000)
     const readyTimer = setTimeout(() => setOpponentReady(true), 3500)
     return () => {
       clearTimeout(joinTimer)
@@ -32,14 +32,14 @@ export function LobbyRoom({ lobby, myName, onLeave }: Props) {
     }
   }, [iAmHost])
 
-  // имитация: в чужом лобби хозяин запускает бой, как только мы готовы
+  // Тоже понарошку: хозяин стартует, как только мы готовы.
   useEffect(() => {
     if (iAmHost || !meReady) return
     const timer = setTimeout(() => setCountdown(3), 1500)
     return () => clearTimeout(timer)
   }, [iAmHost, meReady])
 
-  // отсчёт 3, 2, 1 и переход на игровой стол
+  // 3, 2, 1 и на стол.
   useEffect(() => {
     if (countdown === null) return
     if (countdown === 0) {
@@ -88,7 +88,7 @@ export function LobbyRoom({ lobby, myName, onLeave }: Props) {
   )
 }
 
-// Одна ячейка игрока. Если name пустой, значит место свободно.
+// Место игрока. Пустой name - место свободно.
 function PlayerSlot({ name, ready, host = false }: { name: string | null; ready: boolean; host?: boolean }) {
   if (!name) {
     return <div className="slot muted">Ждём второго игрока...</div>

@@ -1,14 +1,13 @@
 import { useState } from 'react'
 
-// Как useState, только значение переживает перезагрузку страницы.
-// Пример: const [settings, setSettings] = useLocalStorage('dominion_settings', defaults)
+// Тот же useState, только значение не пропадает после F5.
 export function useLocalStorage<T>(key: string, initialValue: T) {
   const [value, setValue] = useState<T>(() => {
     try {
       const saved = localStorage.getItem(key)
       return saved ? (JSON.parse(saved) as T) : initialValue
     } catch {
-      // браузер может запретить хранилище, тогда просто берём значение по умолчанию
+      // Бывает, что браузер не даёт localStorage. Тогда берём значение по умолчанию.
       return initialValue
     }
   })
@@ -18,7 +17,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
     try {
       localStorage.setItem(key, JSON.stringify(newValue))
     } catch {
-      // не получилось сохранить - не страшно, на этой вкладке всё равно работает
+      // Не сохранилось - ну и ладно, на этой вкладке всё равно работает.
     }
   }
 

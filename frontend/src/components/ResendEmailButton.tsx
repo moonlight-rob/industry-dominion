@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { resendVerificationRequest } from '../api/auth'
 import { ApiError } from '../api/client'
 
-// Кнопка "отправить письмо ещё раз". login - логин или почта игрока.
+// login - логин или почта
 export function ResendEmailButton({ login }: { login: string }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -17,7 +17,7 @@ export function ResendEmailButton({ login }: { login: string }) {
       setIsError(false)
       setMessage('Письмо отправлено ещё раз. Проверьте и папку "Спам".')
     } catch (err) {
-      // например, сервер просит подождать минуту
+      // напр. сервер просит подождать минуту
       setIsError(true)
       setMessage(err instanceof ApiError ? err.message : 'Не получилось отправить письмо')
     } finally {

@@ -23,7 +23,7 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://dominion:${DB_PASSWORD}@db:5432/dominion
       JWT_SECRET: ${JWT_SECRET}
-      # почта для подтверждения регистрации; без ключа письма только пишутся в лог
+      # без ключа письма только в лог
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       MAIL_FROM: ${MAIL_FROM:-Industry Dominion <noreply@card-game.white-blue.uk>}
       SITE_URL: ${SITE_URL:-https://card-game.white-blue.uk}

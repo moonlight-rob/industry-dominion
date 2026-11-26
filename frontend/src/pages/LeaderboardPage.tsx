@@ -6,7 +6,7 @@ export function LeaderboardPage() {
   const { user } = useAuth()
   const [search, setSearch] = useState('')
 
-  // ищем без учёта регистра: "boss" найдёт "CyberBoss"
+  // Регистр не важен, "zak" найдёт "Zaklepka".
   const visible = leaders.filter((leader) => leader.username.toLowerCase().includes(search.trim().toLowerCase()))
 
   return (

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { matches } from '../mocks/data'
 
 export function HistoryPage() {
-  // id матча, который открыт справа
+  // Какой матч сейчас открыт справа.
   const [openId, setOpenId] = useState<string | null>(null)
   const match = matches.find((m) => m.id === openId)
 

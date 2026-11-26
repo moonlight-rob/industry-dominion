@@ -3,8 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ApiError } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
-// Сюда ведёт ссылка из письма: /verify?token=...
-// Отдаём токен серверу, и если всё хорошо, игрок сразу оказывается на главной.
+// /verify?token=...
 export function VerifyEmailPage() {
   const { verifyEmail } = useAuth()
   const navigate = useNavigate()
@@ -13,8 +12,7 @@ export function VerifyEmailPage() {
 
   const [error, setError] = useState(token ? '' : 'В ссылке нет кода подтверждения')
 
-  // в режиме разработки React запускает эффект дважды, а ссылка одноразовая.
-  // Запоминаем, что запрос уже ушёл, чтобы второй раз его не слать.
+  // StrictMode в dev дёргает эффект 2 раза, а ссылка одноразовая - шлём один раз
   const alreadySent = useRef(false)
 
   useEffect(() => {

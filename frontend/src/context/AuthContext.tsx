@@ -9,23 +9,21 @@ import {
 } from '../api/auth'
 import { ApiError, clearToken, getToken, saveToken } from '../api/client'
 
-// Контекст - это "общая коробка", из которой любая страница может достать,
-// кто сейчас вошёл, и функции входа и выхода. Без него пришлось бы
-// передавать пользователя через props по всем компонентам.
+// текущий юзер + login/logout для всех страниц
 
 type User = {
   username: string
   email?: string
 }
 
-// checking - ещё спрашиваем у сервера, guest - не вошёл, authed - вошёл
+// checking - ждём сервер, guest - не вошёл, authed - вошёл
 type Status = 'checking' | 'guest' | 'authed'
 
 type AuthValue = {
   user: User | null
   status: Status
   login: (login: string, password: string) => Promise<void>
-  // возвращает почту, на которую ушло письмо
+  // вернёт почту, куда ушло письмо
   register: (username: string, email: string, password: string) => Promise<string>
   verifyEmail: (token: string) => Promise<void>
   resetPassword: (token: string, password: string) => Promise<void>
@@ -38,21 +36,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [status, setStatus] = useState<Status>(getToken() ? 'checking' : 'guest')
 
-  // при открытии сайта проверяем, живой ли сохранённый токен
+  // при загрузке проверяем сохранённый токен
   useEffect(() => {
     if (!getToken()) return
 
     meRequest()
       .then((me) => {
-        // меняем старый токен на новый: ещё 7 дней не придётся входить
+        // меняем на свежий, ещё 7 дней
         saveToken(me.token)
         setUser({ username: me.username, email: me.email })
         setStatus('authed')
       })
       .catch((err) => {
-        // 401 - токен протух или чужой, забываем его.
-        // Если сервер просто недоступен (например, идёт деплой), токен оставляем,
-        // чтобы после перезагрузки страницы игрок снова оказался внутри
+        // 401 - токен протух, выкидываем. сервер лёг (деплой и т.п.) - токен не трогаем
         if (err instanceof ApiError && err.status === 401) {
           clearToken()
         }
@@ -70,18 +66,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     finishAuth(await loginRequest(loginValue, password))
   }
 
-  // после регистрации не входим: сначала игрок подтверждает почту по ссылке
+  // после регистрации не входим, сначала подтверждение почты
   async function register(username: string, email: string, password: string) {
     const data = await registerRequest(username, email, password)
     return data.email
   }
 
-  // игрок пришёл по ссылке из письма - сервер подтверждает почту и сразу пускает
+  // подтверждение почты сразу логинит
   async function verifyEmail(token: string) {
     finishAuth(await verifyEmailRequest(token))
   }
 
-  // новый пароль по ссылке из письма - после этого сразу входим
+  // сброс пароля тоже сразу логинит
   async function resetPassword(token: string, password: string) {
     finishAuth(await resetPasswordRequest(token, password))
   }
@@ -99,7 +95,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
-// Так страницы достают данные: const { user, logout } = useAuth()
 export function useAuth() {
   const value = useContext(AuthContext)
   if (!value) {

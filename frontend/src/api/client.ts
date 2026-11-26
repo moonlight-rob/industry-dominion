@@ -1,4 +1,4 @@
-// Тут всё общение с бэкендом. Страницы не вызывают fetch сами, а идут через apiRequest.
+// все запросы к серверу - только через apiRequest
 
 const TOKEN_KEY = 'dominion_token'
 
@@ -14,7 +14,7 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY)
 }
 
-// Своя ошибка, чтобы знать код ответа (например 401 - не авторизован)
+// нужен код ответа (401, 403...), обычный Error его не хранит
 export class ApiError extends Error {
   status: number
 
@@ -32,7 +32,6 @@ type RequestOptions = {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' }
 
-  // если игрок вошёл, прикладываем его токен к запросу
   const token = getToken()
   if (token) {
     headers.Authorization = `Bearer ${token}`
@@ -46,7 +45,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: options.body ? JSON.stringify(options.body) : undefined,
     })
   } catch {
-    // сюда попадаем, если сервер вообще не ответил
+    // сервер не ответил вообще
     throw new ApiError(0, 'Нет связи с сервером. Попробуйте позже.')
   }
 
@@ -59,7 +58,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return data as T
 }
 
-// FastAPI присылает ошибку то строкой, то списком. Достаём понятный текст.
+// detail у FastAPI бывает строкой или списком
 function readErrorMessage(data: { detail?: unknown }) {
   if (typeof data.detail === 'string') {
     return data.detail

@@ -1,6 +1,7 @@
 @import './tokens.css';
+@import './game.css';
 
-/* ---------- база ---------- */
+/* Общее */
 
 * {
   box-sizing: border-box;
@@ -11,7 +12,7 @@
 body {
   min-height: 100vh;
   background-color: var(--steel-900);
-  /* тонкая сетка как на чертеже */
+  /* Сетка как на чертеже. */
   background-image:
     linear-gradient(rgba(120, 150, 190, 0.06) 1px, transparent 1px),
     linear-gradient(90deg, rgba(120, 150, 190, 0.06) 1px, transparent 1px);
@@ -40,7 +41,7 @@ select {
   font: inherit;
 }
 
-/* режим картошки: выключаем всё тяжёлое */
+/* Режим картошки. Выключаем всё, что тормозит. */
 body.potato {
   background-image: none;
 }
@@ -50,7 +51,7 @@ body.potato * {
   box-shadow: none !important;
 }
 
-/* ---------- раскладка страницы ---------- */
+/* Раскладка */
 
 .page {
   max-width: var(--page-width);
@@ -83,7 +84,7 @@ body.potato * {
   color: var(--ink-600);
 }
 
-/* ---------- шапка ---------- */
+/* Шапка */
 
 .header {
   position: relative;
@@ -146,9 +147,9 @@ body.potato * {
   cursor: pointer;
 }
 
-/* ---------- панели ---------- */
+/* Панели */
 
-/* бумажная карточка в латунной рамке, основной блок сайта */
+/* Бумажная карточка в латунной рамке, на ней почти всё. */
 .panel {
   position: relative;
   padding: 24px;
@@ -162,7 +163,7 @@ body.potato * {
     0 12px 30px rgba(0, 0, 0, 0.5);
 }
 
-/* две заклёпки в верхних углах */
+/* Заклёпки в углах. */
 .panel::before,
 .panel::after {
   content: '';
@@ -193,7 +194,7 @@ body.potato * {
   color: var(--ink-600);
 }
 
-/* ---------- кнопки ---------- */
+/* Кнопки */
 
 .btn {
   padding: 11px 20px;
@@ -252,7 +253,7 @@ body.potato * {
   width: 100%;
 }
 
-/* ---------- формы ---------- */
+/* Формы */
 
 .field {
   display: grid;
@@ -304,7 +305,7 @@ body.potato * {
   margin-bottom: 12px;
 }
 
-/* ---------- вкладки ---------- */
+/* Вкладки */
 
 .tabs {
   display: flex;
@@ -329,7 +330,7 @@ body.potato * {
   border-bottom-color: var(--brass-500);
 }
 
-/* ---------- статистика ---------- */
+/* Статистика */
 
 .stats {
   display: grid;
@@ -356,7 +357,7 @@ body.potato * {
   font-size: 22px;
 }
 
-/* ---------- аватар ---------- */
+/* Аватар */
 
 .avatar {
   width: 88px;
@@ -388,7 +389,7 @@ body.potato * {
   border-width: 2px;
 }
 
-/* ---------- таблицы ---------- */
+/* Таблицы */
 
 .table-wrap {
   overflow-x: auto;
@@ -437,7 +438,7 @@ tr.selected td {
   background: rgba(47, 111, 192, 0.15);
 }
 
-/* ---------- списки (история, друзья, лобби) ---------- */
+/* Списки: история, друзья, лобби */
 
 .list {
   display: grid;
@@ -482,7 +483,7 @@ tr.selected td {
   font-weight: 600;
 }
 
-/* ---------- лобби ---------- */
+/* Лобби */
 
 .slots {
   display: grid;
@@ -515,7 +516,7 @@ tr.selected td {
   color: #fff;
 }
 
-/* ---------- бинды ---------- */
+/* Бинды */
 
 .keybind {
   display: flex;
@@ -541,7 +542,7 @@ tr.selected td {
   color: #1b1408;
 }
 
-/* ---------- заглушка загрузки ---------- */
+/* Пока грузится */
 
 .loading {
   min-height: 60vh;
@@ -551,7 +552,7 @@ tr.selected td {
   color: var(--muted-on-steel);
 }
 
-/* ---------- телефоны и узкие экраны ---------- */
+/* Телефоны */
 
 @media (max-width: 820px) {
   .grid-2,
@@ -572,7 +573,7 @@ tr.selected td {
     display: block;
   }
 
-  /* на узком экране меню прячется и открывается бургером */
+  /* На узком экране меню уезжает в бургер. */
   .nav,
   .user-box {
     display: none;
@@ -591,7 +592,7 @@ tr.selected td {
   }
 }
 
-/* ---------- отдельные страницы ---------- */
+/* Отдельные страницы */
 
 .hero {
   padding: 40px 32px;
@@ -612,11 +613,13 @@ tr.selected td {
   margin-bottom: 24px;
 }
 
-/* вход и регистрация: форма по центру экрана */
+/* Вход и регистрация. Ширину задаём руками, а то форма прыгает под длину текста. */
 .auth-page {
   min-height: 100vh;
   display: grid;
-  place-content: center;
+  grid-template-columns: min(400px, 100%);
+  justify-content: center;
+  align-content: center;
   gap: 24px;
   padding: 20px;
 }
@@ -628,7 +631,7 @@ tr.selected td {
 }
 
 .auth-box {
-  width: min(400px, 100%);
+  width: 100%;
 }
 
 a.list-item {
@@ -689,7 +692,7 @@ a.list-item {
   }
 }
 
-/* экран "проверьте почту" после регистрации */
+/* Экран "проверьте почту". */
 .auth-text {
   margin-bottom: 16px;
 }
@@ -699,7 +702,7 @@ a.list-item {
   margin-top: 12px;
 }
 
-/* ссылка "Забыли пароль?" под формой входа */
+/* "Забыли пароль?" */
 .auth-link {
   display: block;
   margin-top: 16px;
@@ -708,38 +711,41 @@ a.list-item {
   font-size: 14px;
 }
 
-/* поле пароля с кнопкой "Показать" рядом (форма входа) */
+/* Пароль с глазиком справа. */
 .password-row {
-  display: flex;
-  gap: 8px;
+  position: relative;
 }
 
 .password-row input {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
+  /* Отступ под глазик, а то текст под него залезает. */
+  padding-right: 44px;
 }
 
 .toggle-password {
-  padding: 0 12px;
-  border: 1px solid var(--paper-300);
-  border-radius: var(--radius);
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
   background: transparent;
   color: var(--ink-600);
-  font: inherit;
-  font-size: 13px;
   cursor: pointer;
 }
 
 .toggle-password:hover {
-  border-color: var(--brass-500);
+  color: var(--brass-700);
 }
 
 .toggle-password:focus-visible {
   outline: 2px solid var(--brass-500);
-  outline-offset: 2px;
+  outline-offset: -4px;
 }
 
-/* подсказки и ошибки под полями */
+/* Подсказки и ошибки под полями. */
 .field-hint,
 .field-error {
   font-size: 13px;
