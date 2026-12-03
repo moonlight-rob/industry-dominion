@@ -1,11 +1,6 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { useEffect, useState } from 'react'
 import { useSettings } from '../../context/SettingsContext'
-import { EMOTES } from '../../game/cards'
-import { canFlip, card, createGame, isFirstTurnLimited, whyCannotPlay } from '../../game/engine'
-import { gameReducer } from '../../game/gameReducer'
-import type { CardInstance, Side } from '../../game/types'
+import type { CardInstance, GameView, Side } from '../../game/types'
 import { Board } from './Board'
 import { CardView } from './CardView'
 import { ActionLamps, DeckPile, HpBar, TurnTimer } from './Gauges'
@@ -18,20 +13,26 @@ import {
   GameLog,
   GameOverModal,
   MatchMenu,
+  ReconnectOverlay,
 } from './Overlays'
 
-const TURN_SECONDS = 60
-const OPPONENT_NAME = 'Бот-Котельщик'
+type Props = {
+  game: GameView
+  // ход на сервер: play / draw / flip / endTurn / surrender
+  onAction: (action: string, data?: Record<string, unknown>) => void
+  onEmote: (text: string) => void
+  // базовые + купленные
+  emotes: string[]
+  emote: { side: Side; text: string; at: number } | null
+  // ошибка хода от сервера
+  serverError: { text: string; at: number } | null
+  onLeave: () => void
+  onRematch: (() => void) | null
+}
 
-// стол: тут состояние матча, остальные компоненты только рисуют
-export function GameTable() {
-  const { user } = useAuth()
+// стол: только рисует то, что прислал сервер, и шлёт ему ходы
+export function GameTable({ game, onAction, onEmote, emotes, emote, serverError, onLeave, onRematch }: Props) {
   const { settings } = useSettings()
-  const navigate = useNavigate()
-  const myName = user?.username ?? 'Оператор'
-
-  // матч целиком, менять только через dispatch
-  const [game, dispatch] = useReducer(gameReducer, null, () => createGame(myName, OPPONENT_NAME))
 
   // UI, к правилам отношения не имеет
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -40,14 +41,14 @@ export function GameTable() {
   // turn - чтобы подсказка сама пропала на след. ходу
   const [hint, setHintState] = useState({ text: '', turn: 0 })
   const [discardOf, setDiscardOf] = useState<Side | null>(null)
-  const [emote, setEmote] = useState<{ side: Side; text: string } | null>(null)
   const [logOpen, setLogOpen] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
 
   const me = game.players.me
   const opponent = game.players.opponent
   const myTurn = game.active === 'me'
   const playing = game.phase === 'main'
-  const canAct = myTurn && playing
+  const canAct = myTurn && playing && !game.spectator && game.paused === null
 
   // не мой ход = ничего не выбрано
   function findInHand(id: string | null) {
@@ -57,45 +58,28 @@ export function GameTable() {
   const selected = findInHand(selectedId)
   // drag важнее клика
   const placing = findInHand(dragId) ?? selected
-  const hintText = hint.turn === game.turnNumber ? hint.text : ''
 
-  // монета 2.5 сек
+  // часы для эмоций и ошибок: показываем 2 сек
   useEffect(() => {
-    if (game.phase !== 'coin') return
-    const timer = setTimeout(() => dispatch({ type: 'start' }), 2500)
-    return () => clearTimeout(timer)
-  }, [game.phase])
+    const timer = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(timer)
+  }, [])
+  const visibleEmote = emote && now - emote.at < 2000 && !(emote.side === 'opponent' && settings.muteOpponentEmotes) ? emote : null
 
-  // бот: 1 действие / 0.9 сек, чтоб было видно
-  useEffect(() => {
-    if (!playing || myTurn) return
-    const timer = setTimeout(() => dispatch({ type: 'botStep' }), 900)
-    return () => clearTimeout(timer)
-  }, [game, playing, myTurn])
-
-  // таймер кончился = конец хода
-  const handleTimeout = useCallback(() => {
-    if (game.active !== 'me') return
-    setSelectedId(null)
-    dispatch({ type: 'timeout' })
-  }, [game.active])
-
-  // эмоция висит 2 сек
-  useEffect(() => {
-    if (!emote) return
-    const timer = setTimeout(() => setEmote(null), 2000)
-    return () => clearTimeout(timer)
-  }, [emote])
+  let hintText = hint.turn === game.turnNumber ? hint.text : ''
+  if (serverError && now - serverError.at < 2500) hintText = serverError.text
+  if (game.autoEnding) hintText = 'Ходов не осталось, завершаем ход...'
+  if (!settings.showHints && !game.autoEnding) hintText = ''
 
   // чтобы не закрыли вкладку посреди матча случайно
   useEffect(() => {
-    if (game.phase === 'finished') return
+    if (game.phase === 'finished' || game.spectator) return
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault()
     }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [game.phase])
+  }, [game.phase, game.spectator])
 
   function setHint(text: string) {
     setHintState({ text, turn: game.turnNumber })
@@ -107,37 +91,23 @@ export function GameTable() {
     setHintState({ text: '', turn: 0 })
   }
 
-  function sendEmote(text: string) {
-    setEmote({ side: 'me', text })
-    // бот отвечает в половине случаев
-    if (!settings.muteOpponentEmotes && Math.random() < 0.5) {
-      const answer = EMOTES[Math.floor(Math.random() * EMOTES.length)]
-      setTimeout(() => setEmote({ side: 'opponent', text: answer }), 2200)
-    }
-  }
-
-  // выход посреди матча = поражение
-  function leaveMatch() {
-    if (game.phase !== 'finished') dispatch({ type: 'surrender' })
-    navigate('/play')
-  }
-
   // действия игрока
 
   function selectCard(instance: CardInstance) {
-    const reason = whyCannotPlay(game, 'me', instance)
-    if (reason) {
-      setHint(reason)
+    if (instance.reason) {
+      setHint(instance.reason)
       return
     }
-    // второй клик по директиве - применить
+    // второй клик по директиве без зоны - применить
     if (selected?.instanceId === instance.instanceId) {
-      if (card(instance).type === 'spell') playSpell()
+      if (instance.card.type === 'spell' && !instance.card.needsLane) playSpell()
       else clearChoice()
       return
     }
     setSelectedId(instance.instanceId)
-    setHint(card(instance).type === 'spell' ? 'Нажмите на поле, чтобы применить' : 'Выберите подсвеченное место на поле')
+    if (instance.card.type !== 'spell') setHint('Выберите подсвеченное место на поле')
+    else if (instance.card.needsLane) setHint('Выберите подсвеченную зону')
+    else setHint('Нажмите на поле, чтобы применить')
   }
 
   function startDrag(instance: CardInstance) {
@@ -147,39 +117,39 @@ export function GameTable() {
 
   function playSpell() {
     if (!placing) return
-    dispatch({ type: 'play', instanceId: placing.instanceId, lane: null })
+    onAction('play', { instanceId: placing.instanceId, lane: null })
     clearChoice()
   }
 
   function placeCard(lane: number) {
     if (!placing) return
-    dispatch({ type: 'play', instanceId: placing.instanceId, lane })
+    onAction('play', { instanceId: placing.instanceId, lane })
     clearChoice()
   }
 
   // клик по своей карте = форсаж
   function clickMyCard(lane: number, slot: 'unit' | 'building') {
     const instance = me.lanes[lane][slot]
-    if (!instance || !myTurn) return
-    if (canFlip(game, 'me', instance)) {
-      dispatch({ type: 'flip', lane, slot })
+    if (!instance || !canAct) return
+    if (instance.canFlip) {
+      onAction('flip', { lane, slot })
       setHint('')
-    } else if (card(instance).onFlip) {
-      setHint(isFirstTurnLimited(game) ? 'В первый ход форсаж нельзя' : 'Форсаж уже применён в этот ход')
+    } else if (instance.card.hasFlip) {
+      setHint(game.turnNumber === 1 ? 'В первый ход форсаж нельзя' : 'Форсаж сейчас недоступен')
     } else {
       setHint('У этой карты нет форсажа')
     }
   }
 
-  // бой внутри finishTurn
+  // бой внутри "Завершить ход", считает сервер
   function endTurn() {
     clearChoice()
-    dispatch({ type: 'endTurn' })
+    onAction('endTurn')
   }
 
   function drawCard() {
     clearChoice()
-    dispatch({ type: 'draw' })
+    onAction('draw')
   }
 
   // хоткеи из настроек (по умолчанию Space, D, L)
@@ -195,26 +165,27 @@ export function GameTable() {
         setHintState({ text: '', turn: 0 })
       }
       if (key === settings.keybinds.log) setLogOpen((open) => !open)
-      if (!myTurn || !playing) return
+      if (!canAct) return
       if (key === settings.keybinds.attack) {
         event.preventDefault()
         setSelectedId(null)
-        dispatch({ type: 'endTurn' })
+        onAction('endTurn')
       }
       if (key === settings.keybinds.draw) {
         setSelectedId(null)
-        dispatch({ type: 'draw' })
+        onAction('draw')
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [myTurn, playing, settings.keybinds])
+  }, [canAct, settings.keybinds, onAction])
 
   let buttonText = 'Ход соперника'
   if (canAct) buttonText = 'Завершить ход'
+  if (game.spectator) buttonText = 'Вы зритель'
 
-  let phaseText = 'Ход соперника'
-  if (myTurn) phaseText = 'Ваш ход'
+  let phaseText = myTurn ? 'Ваш ход' : 'Ход соперника'
+  if (game.spectator) phaseText = `Ходит ${game.players[game.active].name}`
   if (game.phase === 'coin') phaseText = 'Бросок монеты'
   if (game.phase === 'finished') phaseText = 'Матч окончен'
 
@@ -237,21 +208,34 @@ export function GameTable() {
         </div>
 
         {/* соперник */}
-        <PlayerTag name={opponent.name} side="opponent" emote={emote} active={!myTurn && playing} />
-        <OpponentHand count={opponent.hand.length} />
+        <PlayerTag name={opponent.name} deck={opponent.deckName} side="opponent" emote={visibleEmote} active={!myTurn && playing} />
+        <OpponentHand count={opponent.handCount} back={opponent.cardBack} />
         <HpBar hp={opponent.hp} side="opponent" />
         <ActionLamps actions={!myTurn ? opponent.actions : 0} side="opponent" />
         <div className={`phase ${myTurn ? 'phase-me' : 'phase-opponent'}`}>{phaseText}</div>
         <MatchMenu
           finished={game.phase === 'finished'}
-          onSurrender={() => dispatch({ type: 'surrender' })}
-          onLeave={leaveMatch}
+          spectator={game.spectator}
+          onSurrender={() => onAction('surrender')}
+          onLeave={onLeave}
         />
 
         {/* слева */}
-        <DeckPile side="opponent" count={opponent.deck.length} />
-        <TurnTimer key={game.turnNumber} seconds={TURN_SECONDS} running={playing} myTurn={myTurn} onExpire={handleTimeout} />
-        <DeckPile side="me" count={me.deck.length} canDraw={canAct && me.actions > 0} onDraw={drawCard} />
+        <DeckPile side="opponent" count={opponent.deckCount} back={opponent.cardBack} />
+        <TurnTimer
+          key={`${game.turnNumber}-${game.paused ? 'pause' : 'run'}`}
+          seconds={game.secondsLeft}
+          running={playing && game.paused === null}
+          myTurn={myTurn}
+        />
+        <DeckPile
+          side="me"
+          count={me.deckCount}
+          canDraw={canAct && me.actions > 0 && me.deckCount > 0}
+          onDraw={drawCard}
+          showPrice={!game.spectator}
+          back={me.cardBack}
+        />
         <DiscardPile side="opponent" cards={opponent.discard} onOpen={() => setDiscardOf('opponent')} />
         <DiscardPile side="me" cards={me.discard} onOpen={() => setDiscardOf('me')} />
 
@@ -272,10 +256,10 @@ export function GameTable() {
             <p className="inspector-empty">Наведите на карту, чтобы рассмотреть её</p>
           )}
         </div>
-        <EmotePanel onSend={sendEmote} />
+        {!game.spectator && <EmotePanel emotes={emotes} onSend={onEmote} />}
 
-        {/* я */}
-        <PlayerTag name={me.name} side="me" emote={emote} active={myTurn && playing} />
+        {/* я (у зрителя - первый игрок) */}
+        <PlayerTag name={me.name} deck={me.deckName} side="me" emote={visibleEmote} active={myTurn && playing} />
         <HpBar hp={me.hp} side="me" />
         <ActionLamps actions={myTurn ? me.actions : 0} side="me" />
         <button className="btn btn-primary turn-btn" onClick={endTurn} disabled={!canAct}>
@@ -283,14 +267,19 @@ export function GameTable() {
         </button>
         {hintText && <div className="hint">{hintText}</div>}
 
-        <Hand
-          game={game}
-          selectedId={selected?.instanceId ?? null}
-          onSelect={selectCard}
-          onHover={setHovered}
-          onDragStart={startDrag}
-          onDragEnd={() => setDragId(null)}
-        />
+        {game.spectator ? (
+          <OpponentHand count={me.handCount} back={me.cardBack} bottom />
+        ) : (
+          <Hand
+            hand={me.hand}
+            canAct={canAct}
+            selectedId={selected?.instanceId ?? null}
+            onSelect={selectCard}
+            onHover={setHovered}
+            onDragStart={startDrag}
+            onDragEnd={() => setDragId(null)}
+          />
+        )}
       </div>
 
       {/* лог у края экрана, не зоны */}
@@ -300,9 +289,8 @@ export function GameTable() {
       {game.phase === 'coin' && (
         <CoinFlip firstPlayer={game.firstPlayer} firstName={game.players[game.firstPlayer].name} />
       )}
-      {game.phase === 'finished' && (
-        <GameOverModal game={game} onRematch={() => dispatch({ type: 'restart', myName, opponentName: OPPONENT_NAME })} />
-      )}
+      {game.paused && game.phase === 'main' && <ReconnectOverlay key={game.paused.who} paused={game.paused} />}
+      {game.phase === 'finished' && <GameOverModal game={game} onRematch={onRematch} onLeave={onLeave} />}
       {discardOf && (
         <DiscardViewer
           title={discardOf === 'me' ? 'Мой сброс' : 'Сброс соперника'}
@@ -316,15 +304,16 @@ export function GameTable() {
 
 type TagProps = {
   name: string
+  deck: string
   side: Side
   active: boolean
   emote: { side: Side; text: string } | null
 }
 
-// ник + эмоция
-function PlayerTag({ name, side, active, emote }: TagProps) {
+// ник + колода + эмоция
+function PlayerTag({ name, deck, side, active, emote }: TagProps) {
   return (
-    <div className={`player-tag tag-${side}${active ? ' tag-active' : ''}`}>
+    <div className={`player-tag tag-${side}${active ? ' tag-active' : ''}`} title={`Колода: ${deck}`}>
       <span className="player-dot" />
       <span>{name}</span>
       {emote?.side === side && <span className="emote-bubble">{emote.text}</span>}

@@ -8,7 +8,8 @@ export default defineConfig({
   server: {
     // в режиме разработки запросы /api уходят на бэкенд (uvicorn на 8000 порту)
     proxy: {
-      '/api': 'http://127.0.0.1:8000',
+      // ws: true - чтобы websocket игры тоже проксировался
+      '/api': { target: 'http://127.0.0.1:8000', ws: true },
     },
   },
 

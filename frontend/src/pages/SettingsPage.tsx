@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ChangeEmailForm } from '../components/ChangeEmailForm'
 import { defaultSettings, useSettings, type Keybinds, type Settings } from '../context/SettingsContext'
 
 const keybindTitles: Record<keyof Keybinds, string> = {
@@ -116,6 +117,11 @@ export function SettingsPage() {
             Сбросить всё
           </button>
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>Почта</h2>
+        <ChangeEmailForm />
       </section>
     </main>
   )

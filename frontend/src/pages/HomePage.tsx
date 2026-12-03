@@ -1,12 +1,27 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { friendsRequest, type Friend } from '../api/friends'
+import { myMatchesRequest, type MatchSummary } from '../api/matches'
 import { useAuth } from '../context/AuthContext'
-import { friends, matches } from '../mocks/data'
+import { useOnline } from '../context/OnlineContext'
 
 export function HomePage() {
   const { user } = useAuth()
+  const { online, live } = useOnline()
+  const [lastMatches, setLastMatches] = useState<MatchSummary[]>([])
+  const [friends, setFriends] = useState<Friend[]>([])
 
-  const lastMatches = matches.slice(0, 2)
-  const friendsOnline = friends.filter((f) => f.status !== 'offline').length
+  // Главная не должна ломаться, если сервер не ответил, поэтому ошибки просто глотаем.
+  useEffect(() => {
+    myMatchesRequest()
+      .then((matches) => setLastMatches(matches.slice(0, 3)))
+      .catch(() => {})
+    friendsRequest()
+      .then((data) => setFriends(data.friends))
+      .catch(() => {})
+  }, [])
+
+  const friendsOnline = friends.filter((f) => f.online).length
 
   return (
     <main className="page">
@@ -20,22 +35,31 @@ export function HomePage() {
           <Link to="/play" className="btn btn-primary">
             Играть
           </Link>
-          <Link to="/profile" className="btn btn-dark">
-            Мой профиль
+          <Link to="/rules" className="btn btn-dark">
+            Правила
           </Link>
         </div>
       </section>
 
       <div className="grid-2">
         <section className="panel">
-          <h2>Друзья</h2>
+          <h2>Сейчас в игре</h2>
           <p>
-            Сейчас в сети: <b>{friendsOnline}</b> из {friends.length}
+            Друзей в сети: <b>{friendsOnline}</b> из {friends.length}
+          </p>
+          <p>
+            <span className="online-dot" />
+            Всего игроков в сети: <b>{online}</b>, идёт матчей: <b>{live.length}</b>
           </p>
           <br />
-          <Link to="/friends" className="btn btn-ghost btn-small">
-            Открыть список
-          </Link>
+          <div className="row">
+            <Link to="/friends" className="btn btn-ghost btn-small">
+              Друзья
+            </Link>
+            <Link to="/play" className="btn btn-ghost btn-small">
+              Смотреть матчи
+            </Link>
+          </div>
         </section>
 
         <section className="panel">
@@ -47,13 +71,11 @@ export function HomePage() {
                   {match.result === 'win' ? 'Победа' : 'Поражение'}
                 </span>
                 <span>против {match.opponent}</span>
-                <span className="num">
-                  {match.eloChange > 0 ? '+' : ''}
-                  {match.eloChange} ELO
-                </span>
+                <span className="num">{match.turns} ход.</span>
               </Link>
             ))}
           </div>
+          {lastMatches.length === 0 && <p className="panel-empty">Боёв пока не было</p>}
         </section>
       </div>
     </main>

@@ -1,6 +1,5 @@
 import type { DragEvent } from 'react'
-import { LAND_INFO, TYPE_LABEL } from '../../game/cards'
-import { attackOf, card, healthLeft } from '../../game/engine'
+import { LAND_INFO, TYPE_LABEL } from '../../game/cardInfo'
 import type { CardInstance } from '../../game/types'
 
 type Props = {
@@ -21,7 +20,7 @@ type Props = {
 // слева защита, справа атака, сверху цена лампами
 export function CardView(props: Props) {
   const { instance, size, glow, selected, dimmed, onClick, onHover, draggable, onDragStart, onDragEnd } = props
-  const template = card(instance)
+  const template = instance.card
 
   if (size === 'strip') {
     return <BuildingStrip {...props} />
@@ -34,6 +33,11 @@ export function CardView(props: Props) {
   if (onClick) classes.push('card-clickable')
 
   const isUnit = template.type === 'unit'
+  // на поле сервер присылает итог с бонусами, в руке - как на карте
+  const attack = instance.attack ?? template.attack ?? 0
+  const health = instance.health ?? template.defense ?? 0
+  const boosted = attack > (template.attack ?? 0)
+  if (instance.blocked) classes.push('card-blocked')
 
   return (
     <div
@@ -55,13 +59,10 @@ export function CardView(props: Props) {
 
       {/* статы только у юнитов */}
       <span className="card-shield card-defense" title="Защита">
-        {isUnit ? healthLeft(instance) : '-'}
+        {isUnit ? health : '-'}
       </span>
-      <span
-        className={instance.tempAttack > 0 ? 'card-shield card-attack card-attack-up' : 'card-shield card-attack'}
-        title="Атака"
-      >
-        {isUnit ? attackOf(instance) : '-'}
+      <span className={boosted ? 'card-shield card-attack card-attack-up' : 'card-shield card-attack'} title="Атака">
+        {isUnit ? attack : '-'}
       </span>
 
       <div className="card-paper">
@@ -87,7 +88,7 @@ function CostLamp({ lit, position }: { lit: boolean; position: 'left' | 'right' 
 
 // плашка постройки
 function BuildingStrip({ instance, glow, onClick, onHover }: Props) {
-  const template = card(instance)
+  const template = instance.card
   const classes = ['building-strip', `state-${instance.state}`]
   if (glow) classes.push('card-glow')
   if (onClick) classes.push('card-clickable')
@@ -100,11 +101,11 @@ function BuildingStrip({ instance, glow, onClick, onHover }: Props) {
       aria-label={template.name}
     >
       <span className="building-name">{template.name}</span>
-      {template.onFlip && <span className="building-flip">Ф</span>}
+      {template.hasFlip && <span className="building-flip">Ф</span>}
     </div>
   )
 }
 
-export function CardBack() {
-  return <div className="card-back" />
+export function CardBack({ back = 'default' }: { back?: string }) {
+  return <div className={`card-back back-${back}`} />
 }
