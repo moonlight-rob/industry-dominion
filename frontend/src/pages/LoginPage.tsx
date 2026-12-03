@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { hasLetterAndDigit } from '../api/auth'
 import { ApiError } from '../api/client'
 import { EyeIcon } from '../components/EyeIcon'
 import { ResendEmailButton } from '../components/ResendEmailButton'
@@ -15,6 +16,9 @@ type FieldErrors = {
   password?: string
   passwordAgain?: string
 }
+
+// как на сервере: буквы, цифры, _ и -
+const LOGIN_PATTERN = /^[A-Za-zА-Яа-яЁё0-9_-]+$/
 
 // x@y.z, не строже
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -32,12 +36,18 @@ function validate(
   if (mode === 'register') {
     if (loginValue.length < 3 || loginValue.length > 32) {
       errors.login = 'Логин должен быть от 3 до 32 символов'
+    } else if (!LOGIN_PATTERN.test(loginValue)) {
+      errors.login = 'В логине только буквы, цифры, _ и -'
     }
     if (!EMAIL_PATTERN.test(email)) {
       errors.email = 'Введите email в формате name@example.com'
     }
     if (password !== passwordAgain) {
       errors.passwordAgain = 'Пароли не совпадают'
+    }
+    // при входе не проверяем: у старых аккаунтов пароль мог быть без цифры
+    if (!hasLetterAndDigit(password)) {
+      errors.password = 'Пароль должен содержать хотя бы одну букву и одну цифру'
     }
   } else if (loginValue === '') {
     errors.login = 'Введите логин или email'
@@ -239,7 +249,7 @@ export function LoginPage() {
               <EyeIcon open={showPassword} />
             </button>
           </div>
-          <FieldNote error={fieldErrors.password} hint={isRegister ? 'От 8 до 128 символов' : ''} />
+          <FieldNote error={fieldErrors.password} hint={isRegister ? 'От 8 до 128 символов, буква и цифра' : ''} />
         </div>
 
         {isRegister && (

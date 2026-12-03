@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MAX_HP } from '../../game/engine'
+import { MAX_HP } from '../../game/cardInfo'
 import type { Side } from '../../game/types'
 
 // приборы. где стоят - в game.css (hp-me, deck-opponent...)
@@ -32,11 +32,10 @@ type TimerProps = {
   seconds: number
   running: boolean
   myTurn: boolean
-  onExpire: () => void
 }
 
-// у стола key={номер хода} = новый таймер каждый ход
-export function TurnTimer({ seconds, running, myTurn, onExpire }: TimerProps) {
+// время считает сервер, тут только показываем. key у стола = новый таймер на каждый ход
+export function TurnTimer({ seconds, running, myTurn }: TimerProps) {
   const [left, setLeft] = useState(seconds)
 
   useEffect(() => {
@@ -44,10 +43,6 @@ export function TurnTimer({ seconds, running, myTurn, onExpire }: TimerProps) {
     const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(timer)
   }, [running])
-
-  useEffect(() => {
-    if (left === 0 && running) onExpire()
-  }, [left, running, onExpire])
 
   const classes = ['timer']
   if (!myTurn) classes.push('timer-enemy')
@@ -65,21 +60,27 @@ type DeckProps = {
   // взять карту за 1 действие
   canDraw?: boolean
   onDraw?: () => void
+  // зрителю цена добора не нужна
+  showPrice?: boolean
+  // рубашка из магазина
+  back: string
 }
 
 // колода + счётчик
-export function DeckPile({ side, count, canDraw, onDraw }: DeckProps) {
+export function DeckPile({ side, count, canDraw, onDraw, showPrice = true, back }: DeckProps) {
   const title = side === 'me' ? 'Взять карту за 1 действие' : 'Колода соперника'
   return (
     <button
       type="button"
-      className={`deck deck-${side}${canDraw ? ' deck-available' : ''}${count === 0 ? ' deck-empty' : ''}`}
+      className={`deck deck-${side} back-${back}${canDraw ? ' deck-available' : ''}${count === 0 ? ' deck-empty' : ''}`}
       onClick={onDraw}
       disabled={!canDraw}
       title={title}
       aria-label={`${title}, карт в колоде: ${count}`}
     >
       <span className="deck-count">{count}</span>
+      {/* цена добора на виду, не только в подсказке */}
+      {side === 'me' && showPrice && <span className="deck-price">Взять: 1 действие</span>}
     </button>
   )
 }

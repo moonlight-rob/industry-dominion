@@ -1353,3 +1353,69 @@
   text-transform: uppercase;
   color: var(--brass-300);
 }
+
+/* подпись под моей колодой */
+.deck-price {
+  position: absolute;
+  left: -10px;
+  top: 158px;
+  width: 130px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--brass-300);
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* зритель: нижняя рука тоже рубашками */
+.opponent-hand.hand-bottom {
+  top: 740px;
+}
+
+/* заглушённый участок */
+.land-plate.land-disabled {
+  background: #3a3a3a;
+  color: #bbb;
+  text-decoration: line-through;
+}
+
+/* юнит под газовой завесой не атакует */
+.card-blocked {
+  filter: grayscale(0.7);
+}
+
+/* соперник отключился: плашка над полем */
+.reconnect-banner {
+  position: absolute;
+  left: 340px;
+  top: 300px;
+  z-index: 40;
+  width: 600px;
+  padding: 14px 18px;
+  background: rgba(20, 22, 26, 0.92);
+  color: var(--text-on-steel);
+  border: 2px solid var(--side-red);
+  border-radius: 6px;
+  text-align: center;
+}
+
+/* рубашки из магазина: на картах в руке и на колоде */
+.card-back.back-rivets,
+.deck.back-rivets {
+  background:
+    radial-gradient(circle at 12px 12px, var(--brass-300) 3px, transparent 4px) 0 0 / 24px 24px,
+    #4a4f57;
+}
+.card-back.back-blueprint,
+.deck.back-blueprint {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.25) 1px, transparent 1px) 0 0 / 12px 12px,
+    #1d4f8f;
+}
+.card-back.back-furnace,
+.deck.back-furnace {
+  background:
+    radial-gradient(ellipse at 50% 85%, #ffcf5a 0, #ff7a1a 25%, transparent 60%),
+    #2b1b14;
+}

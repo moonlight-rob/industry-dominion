@@ -1,9 +1,10 @@
-import { whyCannotPlay } from '../../game/engine'
-import type { CardInstance, GameState } from '../../game/types'
+import type { CardInstance } from '../../game/types'
 import { CardBack, CardView } from './CardView'
 
 type Props = {
-  game: GameState
+  hand: CardInstance[]
+  // не мой ход - всё серое
+  canAct: boolean
   selectedId: string | null
   onSelect: (instance: CardInstance) => void
   onHover: (instance: CardInstance | null) => void
@@ -12,15 +13,15 @@ type Props = {
 }
 
 // рука: веер, играбельные подсвечены
-export function Hand({ game, selectedId, onSelect, onHover, onDragStart, onDragEnd }: Props) {
-  const hand = game.players.me.hand
+export function Hand({ hand, canAct, selectedId, onSelect, onHover, onDragStart, onDragEnd }: Props) {
   // больше карт = сильнее наезжают
   const overlap = hand.length > 5 ? -30 - (hand.length - 5) * 12 : -10
 
   return (
     <div className="hand">
       {hand.map((instance, index) => {
-        const reason = whyCannotPlay(game, 'me', instance)
+        // причину считает сервер. null = можно сыграть
+        const reason = canAct ? (instance.reason ?? null) : 'Сейчас ход соперника'
         // наклон + дуга = веер
         const middle = (hand.length - 1) / 2
         const shift = index - middle
@@ -57,13 +58,16 @@ export function Hand({ game, selectedId, onSelect, onHover, onDragStart, onDragE
 }
 
 // у соперника только рубашки
-export function OpponentHand({ count }: { count: number }) {
+// bottom - для зрителя: рука нижнего игрока тоже рубашками
+type BacksProps = { count: number; back: string; bottom?: boolean }
+
+export function OpponentHand({ count, back, bottom = false }: BacksProps) {
   const middle = (count - 1) / 2
   return (
-    <div className="opponent-hand" aria-label={`Карт на руке у соперника: ${count}`}>
+    <div className={bottom ? 'opponent-hand hand-bottom' : 'opponent-hand'} aria-label={`Карт на руке: ${count}`}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="opponent-card" style={{ transform: `rotate(${(index - middle) * -3}deg)` }}>
-          <CardBack />
+          <CardBack back={back} />
         </div>
       ))}
     </div>
