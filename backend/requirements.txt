@@ -1,5 +1,7 @@
 fastapi
 uvicorn
+# без этой библиотеки uvicorn не принимает websocket (игра по сети)
+wsproto
 python-socketio
 sqlalchemy
 psycopg[binary]

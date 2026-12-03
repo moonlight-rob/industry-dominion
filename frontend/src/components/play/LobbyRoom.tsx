@@ -1,88 +1,81 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { modeText, type Lobby } from '../../mocks/data'
-
-// Комната на двоих. Сервера пока нет, поэтому соперник "приходит" сам.
+import { friendsRequest, type Friend } from '../../api/friends'
+import type { LobbyInfo } from '../../context/OnlineContext'
 
 type Props = {
-  lobby: Lobby
+  lobby: LobbyInfo
   myName: string
+  onReady: (ready: boolean) => void
+  onStart: () => void
+  onInvite: (username: string) => void
   onLeave: () => void
 }
 
-export function LobbyRoom({ lobby, myName, onLeave }: Props) {
-  const navigate = useNavigate()
+// Комната на двоих. Хозяин зовёт друзей и запускает бой, гость жмёт "Готов".
+export function LobbyRoom({ lobby, myName, onReady, onStart, onInvite, onLeave }: Props) {
   const iAmHost = lobby.host === myName
+  const [friends, setFriends] = useState<Friend[]>([])
 
-  // В чужом лобби хозяин уже сидит.
-  const [opponent, setOpponent] = useState<string | null>(iAmHost ? null : lobby.host)
-  const [opponentReady, setOpponentReady] = useState(!iAmHost)
-  const [meReady, setMeReady] = useState(iAmHost)
-  // Секунды до старта. null - отсчёт ещё не начался.
-  const [countdown, setCountdown] = useState<number | null>(null)
-
-  // Понарошку: через 2 секунды заходит гость и сразу жмёт "готов".
+  // Хозяину показываем друзей в сети, чтобы позвать.
   useEffect(() => {
     if (!iAmHost) return
-    const joinTimer = setTimeout(() => setOpponent('guest_452'), 2000)
-    const readyTimer = setTimeout(() => setOpponentReady(true), 3500)
-    return () => {
-      clearTimeout(joinTimer)
-      clearTimeout(readyTimer)
-    }
+    friendsRequest()
+      .then((data) => setFriends(data.friends.filter((f) => f.online)))
+      .catch(() => {})
   }, [iAmHost])
 
-  // Тоже понарошку: хозяин стартует, как только мы готовы.
-  useEffect(() => {
-    if (iAmHost || !meReady) return
-    const timer = setTimeout(() => setCountdown(3), 1500)
-    return () => clearTimeout(timer)
-  }, [iAmHost, meReady])
-
-  // 3, 2, 1 и на стол.
-  useEffect(() => {
-    if (countdown === null) return
-    if (countdown === 0) {
-      navigate('/game')
-      return
-    }
-    const timer = setTimeout(() => setCountdown(countdown - 1), 1000)
-    return () => clearTimeout(timer)
-  }, [countdown, navigate])
-
-  const canStart = iAmHost && opponent !== null && opponentReady && countdown === null
+  const canStart = iAmHost && lobby.guest !== null && lobby.guestReady
 
   return (
     <section className="panel">
       <div className="row lobby-head">
         <h2>
-          {lobby.name} <span className="muted">#{lobby.id}</span>
+          {lobby.name} <span className="muted">#{lobby.code}</span>
         </h2>
-        <button className="btn btn-ghost btn-small" onClick={onLeave} disabled={countdown !== null}>
+        <button className="btn btn-ghost btn-small" onClick={onLeave}>
           Покинуть
         </button>
       </div>
 
       <p className="muted">
-        Режим: {modeText[lobby.mode]} | Зрители: {lobby.spectators ? 'разрешены' : 'нет'}
+        {lobby.private ? 'Приватное' : 'Открытое'} | Ход: {lobby.turnSeconds} сек | Зрители: {lobby.spectators ? 'разрешены' : 'нет'}
       </p>
+      {lobby.private && <p className="muted small">Друг может войти по коду {lobby.code} или по приглашению.</p>}
       <br />
 
       <div className="slots">
-        <PlayerSlot name={iAmHost ? myName : lobby.host} ready={iAmHost ? meReady : opponentReady} host />
-        <PlayerSlot name={iAmHost ? opponent : myName} ready={iAmHost ? opponentReady : meReady} />
+        <PlayerSlot name={lobby.host} ready host />
+        <PlayerSlot name={lobby.guest} ready={lobby.guestReady} />
       </div>
 
-      {countdown !== null ? (
-        <p className="countdown">Бой начнётся через {countdown}...</p>
-      ) : iAmHost ? (
-        <button className="btn btn-primary btn-wide" disabled={!canStart} onClick={() => setCountdown(3)}>
+      {iAmHost ? (
+        <button className="btn btn-primary btn-wide" disabled={!canStart} onClick={onStart}>
           {canStart ? 'Начать бой' : 'Ждём готовности соперника'}
         </button>
       ) : (
-        <button className="btn btn-primary btn-wide" onClick={() => setMeReady(!meReady)}>
-          {meReady ? 'Не готов' : 'Готов'}
+        <button className="btn btn-primary btn-wide" onClick={() => onReady(!lobby.guestReady)}>
+          {lobby.guestReady ? 'Не готов' : 'Готов'}
         </button>
+      )}
+
+      {iAmHost && !lobby.guest && (
+        <>
+          <br />
+          <br />
+          <p className="label">Позвать друга</p>
+          {friends.length === 0 && <p className="muted small">Сейчас никого из друзей нет в сети.</p>}
+          {friends.map((friend) => (
+            <div key={friend.username} className="request">
+              <span>
+                <span className="online-dot" />
+                {friend.username}
+              </span>
+              <button className="btn btn-dark btn-small" onClick={() => onInvite(friend.username)}>
+                Позвать
+              </button>
+            </div>
+          ))}
+        </>
       )}
     </section>
   )

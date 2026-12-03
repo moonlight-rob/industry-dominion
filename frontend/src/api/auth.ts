@@ -4,6 +4,7 @@ import { apiRequest } from './client'
 export type AuthResponse = {
   token: string
   username: string
+  email: string
 }
 
 export type Me = {
@@ -59,4 +60,24 @@ export function resetPasswordRequest(token: string, password: string) {
 
 export function meRequest() {
   return apiRequest<Me>('/api/me')
+}
+
+// письмо уходит на новую почту, старая работает до подтверждения
+export function changeEmailRequest(password: string, newEmail: string) {
+  return apiRequest<{ email: string }>('/api/change-email', {
+    method: 'POST',
+    body: { password, new_email: newEmail },
+  })
+}
+
+export function confirmEmailRequest(token: string) {
+  return apiRequest<{ email: string }>('/api/confirm-email', {
+    method: 'POST',
+    body: { token },
+  })
+}
+
+// то же правило, что на сервере. \p{L} - любая буква, и русская тоже
+export function hasLetterAndDigit(password: string) {
+  return /\p{L}/u.test(password) && /\d/.test(password)
 }

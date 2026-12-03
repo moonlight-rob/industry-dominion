@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useNotifications } from '../hooks/useNotifications'
 
+// Профиль открывается кликом по своему нику справа, правила - со страницы новостей.
 const links = [
   { to: '/play', title: 'Играть' },
-  { to: '/profile', title: 'Профиль' },
+  { to: '/decks', title: 'Колоды' },
   { to: '/friends', title: 'Друзья' },
   { to: '/leaderboard', title: 'Лидеры' },
   { to: '/history', title: 'История' },
   { to: '/shop', title: 'Магазин' },
+  { to: '/news', title: 'Новости' },
 ]
 
 export function Header() {
   const { user, logout } = useAuth()
+  const { friendRequests, coins } = useNotifications()
   // Бургер на телефоне открыт или нет.
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -39,12 +43,25 @@ export function Header() {
           // Класс active NavLink вешает сам, ничего делать не надо.
           <NavLink key={link.to} to={link.to} onClick={closeMenu}>
             {link.title}
+            {/* Кружок с числом новых заявок в друзья. */}
+            {link.to === '/friends' && friendRequests > 0 && (
+              <span className="nav-badge" aria-label={`новых заявок: ${friendRequests}`}>
+                {friendRequests}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>
 
       <div className="user-box">
-        <span className="user-name">{user?.username}</span>
+        <Link to="/profile" className="user-name" onClick={closeMenu} title="Мой профиль">
+          {user?.username}
+        </Link>
+        {coins !== null && (
+          <Link to="/shop" className="coins-box" onClick={closeMenu} title="Монеты">
+            {coins} мон.
+          </Link>
+        )}
         <Link to="/settings" className="btn btn-dark btn-small" onClick={closeMenu}>
           Настройки
         </Link>

@@ -113,6 +113,7 @@ body.potato * {
 }
 
 .nav a {
+  white-space: nowrap;
   padding: 8px 12px;
   text-decoration: none;
   font-weight: 500;
@@ -421,6 +422,10 @@ td {
 .num {
   text-align: right;
   font-family: var(--font-mono);
+}
+/* Заголовки столбцов обычным шрифтом, моноширинный только у цифр. */
+th.num {
+  font-family: inherit;
 }
 
 tr.me td {
@@ -761,4 +766,355 @@ a.list-item {
 
 .field input[aria-invalid='true'] {
   border-bottom-color: var(--side-red);
+}
+
+/* Сортировка в таблицах */
+
+.sort-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sort-btn:hover,
+.sort-btn.active {
+  color: var(--ink-900);
+}
+.sort-arrow {
+  display: inline-block;
+  width: 14px;
+  font-size: 10px;
+}
+
+/* Кружок с числом в шапке. */
+.nav-badge {
+  display: inline-block;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--side-red);
+  color: #fff;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* Переключатели вместо обычных галочек. Работают для всех label.checkbox. */
+.checkbox {
+  padding: 6px 0;
+}
+.checkbox input {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 42px;
+  height: 22px;
+  border-radius: 11px;
+  background: var(--paper-300);
+  border: 1px solid var(--brass-700);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+/* Сам бегунок. */
+.checkbox input::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper-50);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: transform 0.15s;
+}
+.checkbox input:checked {
+  background: var(--brass-500);
+}
+.checkbox input:checked::before {
+  transform: translateX(20px);
+}
+.checkbox input:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.checkbox input:focus-visible {
+  outline: 2px solid var(--side-blue);
+  outline-offset: 2px;
+}
+
+/* Заявки в друзья. */
+.request {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--paper-200);
+  border-left: 4px solid var(--brass-500);
+}
+.request + .request {
+  margin-top: 8px;
+}
+.requests-box {
+  margin-bottom: 20px;
+}
+
+/* Лог матча в истории. */
+.match-log {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 10px 14px 10px 44px;
+  background: var(--paper-50);
+  border: 1px solid var(--paper-300);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.match-log li + li {
+  margin-top: 2px;
+}
+
+/* Правила */
+.rules h2 {
+  margin-top: 6px;
+}
+.rules p,
+.rules ul {
+  margin-bottom: 12px;
+}
+.rules ul {
+  padding-left: 22px;
+}
+
+/* Окна поверх страницы */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(10, 12, 15, 0.7);
+}
+.invite-box {
+  max-width: 420px;
+  width: 100%;
+}
+
+/* Сообщение снизу справа, само пропадает. */
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 110;
+  max-width: 360px;
+  padding: 12px 16px;
+  background: var(--steel-700);
+  color: var(--text-on-steel);
+  border: 1px solid var(--brass-500);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+}
+
+/* Полоса "у вас идёт матч". */
+.back-to-match {
+  padding: 8px 20px;
+  background: var(--side-blue);
+  color: #fff;
+  text-align: center;
+}
+.back-to-match a {
+  font-weight: 600;
+}
+
+/* Выбор колоды */
+.deck-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.deck-option {
+  padding: 14px;
+  background: var(--paper-200);
+  border: 2px solid var(--paper-300);
+  border-radius: var(--radius);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.deck-option.active {
+  border-color: var(--brass-500);
+  background: var(--paper-50);
+}
+.deck-option b {
+  display: block;
+  margin-bottom: 4px;
+}
+.deck-list {
+  margin-top: 10px;
+  font-size: 13px;
+  columns: 2;
+}
+.online-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+@media (max-width: 820px) {
+  .deck-choice {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Колонка из нескольких панелей. */
+.page-column {
+  display: grid;
+  gap: var(--gap);
+}
+
+/* Картинка внутри кружка аватара. */
+.avatar {
+  overflow: hidden;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Магазин */
+.coins {
+  color: var(--brass-700);
+  font-family: var(--font-mono);
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.shop-item {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: var(--paper-200);
+  border: 2px solid var(--paper-300);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.shop-item.equipped {
+  border-color: var(--brass-500);
+}
+.shop-back {
+  width: 56px;
+  height: 78px;
+}
+.emote-preview {
+  padding: 6px 12px;
+  background: var(--paper-50);
+  border: 1px solid var(--paper-300);
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+/* Колоды */
+.deck-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--gap);
+}
+.deck-lands {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.deck-lands select {
+  padding: 8px;
+  font: inherit;
+}
+.deck-total {
+  margin: 12px 0;
+  color: var(--side-red);
+}
+.deck-total.ok {
+  color: var(--ok);
+}
+.copies {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.copies .key-btn {
+  min-width: 32px;
+  padding: 2px 8px;
+}
+@media (max-width: 820px) {
+  .deck-lands {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Новости */
+.news-item {
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px dashed var(--paper-300);
+}
+.news-item h3 {
+  margin: 2px 0 8px;
+  font-size: 16px;
+}
+.news-item p + p {
+  margin-top: 8px;
+}
+.coins-box {
+  font-family: var(--font-mono);
+  color: var(--brass-300);
+}
+
+/* В шапке стало 7 пунктов и монеты - ужимаем отступы, чтобы влезло в 1280. */
+.header {
+  gap: 16px;
+}
+.nav a {
+  padding: 8px 9px;
+}
+.user-box {
+  gap: 10px;
+}
+.user-name,
+.coins-box {
+  text-decoration: none;
+}
+
+/* Меню в бургер уже с 1100px, иначе 7 пунктов не влезают. */
+@media (max-width: 1100px) {
+  .header {
+    flex-wrap: wrap;
+  }
+  .burger {
+    display: block;
+  }
+  .nav,
+  .user-box {
+    display: none;
+  }
+  .header.open .nav,
+  .header.open .user-box {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
 }
