@@ -6,6 +6,7 @@ import App from '../App'
 import { LobbyBrowser } from '../components/play/LobbyBrowser'
 import { AuthProvider } from '../context/AuthContext'
 import { SettingsProvider } from '../context/SettingsContext'
+import { OnlineProvider } from '../context/OnlineContext'
 
 // как в main.tsx, но с MemoryRouter
 function renderApp(path: string) {
@@ -13,7 +14,9 @@ function renderApp(path: string) {
     <MemoryRouter initialEntries={[path]}>
       <AuthProvider>
         <SettingsProvider>
-          <App />
+          <OnlineProvider>
+            <App />
+          </OnlineProvider>
         </SettingsProvider>
       </AuthProvider>
     </MemoryRouter>,
@@ -46,13 +49,17 @@ describe('сайт', () => {
 
   it('в лобби можно войти только после выбора', async () => {
     const onJoin = vi.fn()
-    render(<LobbyBrowser onJoin={onJoin} />)
+    const lobbies = [
+      { code: '42152', name: 'Вечерняя смена', host: 'Zaklepka', guest: null, guestReady: false, private: false, spectators: true, turnSeconds: 60, players: 1 },
+      { code: '88511', name: 'Для новичков', host: 'Kochegar77', guest: null, guestReady: false, private: false, spectators: false, turnSeconds: 90, players: 1 },
+    ]
+    render(<LobbyBrowser lobbies={lobbies} onJoin={onJoin} />)
 
     const button = screen.getByRole('button', { name: 'Войти в выбранное лобби' })
     expect(button).toBeDisabled()
 
     await userEvent.click(screen.getByText('Для новичков'))
     await userEvent.click(button)
-    expect(onJoin).toHaveBeenCalled()
+    expect(onJoin).toHaveBeenCalledWith('88511')
   })
 })

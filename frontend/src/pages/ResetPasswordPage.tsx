@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { hasLetterAndDigit } from '../api/auth'
 import { ApiError } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
@@ -21,6 +22,10 @@ export function ResetPasswordPage() {
 
     if (password.length < 8 || password.length > 128) {
       setError('Пароль должен быть от 8 до 128 символов')
+      return
+    }
+    if (!hasLetterAndDigit(password)) {
+      setError('Пароль должен содержать хотя бы одну букву и одну цифру')
       return
     }
     if (password !== passwordAgain) {

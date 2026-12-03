@@ -1,30 +1,30 @@
 import { useState, type FormEvent } from 'react'
-import type { GameMode, Lobby } from '../../mocks/data'
+
+export type NewLobby = {
+  name: string
+  private: boolean
+  spectators: boolean
+  turnSeconds: number
+}
 
 type Props = {
   hostName: string
-  onCreate: (lobby: Lobby) => void
+  onCreate: (lobby: NewLobby) => void
   onCancel: () => void
 }
 
+// Время на ход можно выбрать только в своём лобби. В рейтинге всегда 60 секунд.
+const TURN_CHOICES = [30, 60, 90, 120]
+
 export function CreateLobbyForm({ hostName, onCreate, onCancel }: Props) {
   const [name, setName] = useState(`Лобби ${hostName}`)
-  const [mode, setMode] = useState<GameMode>('casual')
   const [isPrivate, setIsPrivate] = useState(false)
   const [spectators, setSpectators] = useState(true)
+  const [turnSeconds, setTurnSeconds] = useState(60)
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    onCreate({
-      // Код из пяти цифр, по нему друг заходит в закрытое лобби.
-      id: String(Math.floor(10000 + Math.random() * 90000)),
-      name: name.trim() || `Лобби ${hostName}`,
-      host: hostName,
-      players: 1,
-      mode,
-      spectators,
-    })
-    // isPrivate пока ни на что не влияет, сервера лобби ещё нет.
+    onCreate({ name: name.trim() || `Лобби ${hostName}`, private: isPrivate, spectators, turnSeconds })
   }
 
   return (
@@ -35,21 +35,25 @@ export function CreateLobbyForm({ hostName, onCreate, onCancel }: Props) {
       </div>
 
       <div className="field">
-        <label htmlFor="lobby-mode">Режим</label>
-        <select id="lobby-mode" value={mode} onChange={(e) => setMode(e.target.value as GameMode)}>
-          <option value="casual">Обычный</option>
-          <option value="rank">Рейтинговый</option>
+        <label htmlFor="lobby-timer">Время на ход</label>
+        <select id="lobby-timer" value={turnSeconds} onChange={(e) => setTurnSeconds(Number(e.target.value))}>
+          {TURN_CHOICES.map((seconds) => (
+            <option key={seconds} value={seconds}>
+              {seconds} секунд
+            </option>
+          ))}
         </select>
       </div>
 
       <label className="checkbox">
         <input type="checkbox" checked={isPrivate} onChange={(e) => setIsPrivate(e.target.checked)} />
-        Приватное (вход только по коду)
+        Приватное (не видно в списке, вход по коду или приглашению)
       </label>
       <label className="checkbox">
         <input type="checkbox" checked={spectators} onChange={(e) => setSpectators(e.target.checked)} />
         Разрешить зрителей
       </label>
+      <p className="muted small">Бои из лобби обычные, на рейтинг не влияют.</p>
       <br />
 
       <div className="row">

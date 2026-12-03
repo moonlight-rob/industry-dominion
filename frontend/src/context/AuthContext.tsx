@@ -28,6 +28,8 @@ type AuthValue = {
   verifyEmail: (token: string) => Promise<void>
   resetPassword: (token: string, password: string) => Promise<void>
   logout: () => void
+  // после подтверждения новой почты
+  setEmail: (email: string) => void
 }
 
 const AuthContext = createContext<AuthValue | null>(null)
@@ -58,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   function finishAuth(data: AuthResponse) {
     saveToken(data.token)
-    setUser({ username: data.username })
+    setUser({ username: data.username, email: data.email })
     setStatus('authed')
   }
 
@@ -82,6 +84,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     finishAuth(await resetPasswordRequest(token, password))
   }
 
+  function setEmail(email: string) {
+    setUser((old) => (old ? { ...old, email } : old))
+  }
+
   function logout() {
     clearToken()
     setUser(null)
@@ -89,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, status, login, register, verifyEmail, resetPassword, logout }}>
+    <AuthContext.Provider value={{ user, status, login, register, verifyEmail, resetPassword, logout, setEmail }}>
       {children}
     </AuthContext.Provider>
   )

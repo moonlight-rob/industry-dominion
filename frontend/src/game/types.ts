@@ -1,42 +1,44 @@
+// всё, что присылает сервер про матч. правила считает сервер, фронт только рисует
 
-// участок = "цвет" карты, any - универсальная
 export type LandType = 'coal' | 'steel' | 'oil' | 'power' | 'chem'
 export type CardLandType = LandType | 'any'
-
 export type CardType = 'unit' | 'building' | 'spell'
+export type Side = 'me' | 'opponent'
 
-// эффекты карт (пока 5)
-export type Effect =
-  | { kind: 'damage_hq'; amount: number } // урон по штабу
-  | { kind: 'draw'; amount: number } // добор
-  | { kind: 'repair_all'; amount: number } // ремонт всех своих юнитов
-  | { kind: 'repair_hq'; amount: number } // ремонт штаба
-  | { kind: 'boost_lane'; amount: number } // +атака в зоне до конца хода
-
-// карта в справочнике
-export type CardTemplate = {
+// шаблон карты
+export type CardInfo = {
   id: string
   name: string
   type: CardType
   cost: number
   landType: CardLandType
-  attack?: number
-  defense?: number
+  attack: number | null
+  defense: number | null
   text: string
-  // директива при розыгрыше
-  onPlay?: Effect
-  // форсаж
-  onFlip?: Effect
+  hasFlip: boolean
+  // директиву бросают в зону
+  needsLane: boolean
 }
 
-// экземпляр карты в матче
+// карта в матче
 export type CardInstance = {
   instanceId: string
   cardId: string
   state: 'ready' | 'flipped' | 'attacked'
   damage: number
-  // +атака до конца хода
   tempAttack: number
+  attackMod: number
+  card: CardInfo
+  // только у юнитов на поле: итог с бонусами
+  attack?: number
+  health?: number
+  blocked?: boolean
+  // только у моих карт на поле
+  canFlip?: boolean
+  // только у моей руки: null = можно сыграть
+  reason?: string | null
+  // куда можно бросить
+  lanes?: number[]
 }
 
 export type Land = {
@@ -49,27 +51,40 @@ export type Lane = {
   building: CardInstance | null
 }
 
-export type Side = 'me' | 'opponent'
-
-export type PlayerState = {
+export type PlayerView = {
   name: string
+  deckName: string
+  // рубашка из магазина
+  cardBack: string
   hp: number
   actions: number
-  deck: CardInstance[]
+  deckCount: number
+  handCount: number
+  // у соперника пусто
   hand: CardInstance[]
   discard: CardInstance[]
   lands: Land[]
   lanes: Lane[]
 }
 
-export type Phase = 'coin' | 'main' | 'finished'
-
-export type GameState = {
-  players: Record<Side, PlayerState>
+export type GameView = {
+  gameId: string
+  mode: 'bot' | 'casual' | 'rank'
+  players: Record<Side, PlayerView>
   active: Side
   firstPlayer: Side
   turnNumber: number
-  phase: Phase
+  phase: 'coin' | 'main' | 'finished'
   winner: Side | null
+  totalWin: boolean
   log: string[]
+  spectator: boolean
+  // мой ход, но делать нечего - сервер сам завершит
+  autoEnding: boolean
+  secondsLeft: number
+  turnSeconds: number
+  eloChange: number | null
+  coinsEarned: number | null
+  // кто-то отключился
+  paused: { who: Side; secondsLeft: number } | null
 }

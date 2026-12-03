@@ -1,50 +1,54 @@
 import { useState } from 'react'
-import { lobbies, modeText, type Lobby } from '../../mocks/data'
+import type { LobbyInfo } from '../../context/OnlineContext'
+import { useSort } from '../../hooks/useSort'
+import { SortHeader } from '../SortHeader'
 
-type Filter = 'all' | 'rank' | 'casual'
+type Props = {
+  lobbies: LobbyInfo[]
+  onJoin: (code: string) => void
+}
 
-export function LobbyBrowser({ onJoin }: { onJoin: (lobby: Lobby) => void }) {
-  const [filter, setFilter] = useState<Filter>('all')
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+export function LobbyBrowser({ lobbies, onJoin }: Props) {
+  const [selectedCode, setSelectedCode] = useState<string | null>(null)
+  const [code, setCode] = useState('')
 
-  const visible = lobbies.filter((lobby) => filter === 'all' || lobby.mode === filter)
-  const selected = lobbies.find((lobby) => lobby.id === selectedId)
+  // Для сортировки число игроков нужно всегда, а не "может быть".
+  const rows = lobbies.map((lobby) => ({ ...lobby, players: lobby.players ?? 1 }))
+  const { sorted, sortKey, direction, sortBy } = useSort(rows, 'name', 'asc')
+  const selected = rows.find((lobby) => lobby.code === selectedCode)
   // Игра один на один, так что в полное лобби не пускаем.
   const canJoin = selected !== undefined && selected.players < 2
+
+  function header(title: string, key: keyof (typeof rows)[number], numeric = false) {
+    return (
+      <SortHeader title={title} active={sortKey === key} direction={direction} onClick={() => sortBy(key)} numeric={numeric} />
+    )
+  }
 
   return (
     <section className="panel">
       <h2>Открытые лобби</h2>
 
-      <div className="field">
-        <label htmlFor="mode-filter">Режим</label>
-        <select id="mode-filter" value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-          <option value="all">Все</option>
-          <option value="rank">Рейтинговый</option>
-          <option value="casual">Обычный</option>
-        </select>
-      </div>
-
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Название</th>
-              <th>Создатель</th>
-              <th>Режим</th>
-              <th className="num">Игроки</th>
+              {header('Название', 'name')}
+              {header('Создатель', 'host')}
+              {header('Ход, сек', 'turnSeconds', true)}
+              {header('Игроки', 'players', true)}
             </tr>
           </thead>
           <tbody>
-            {visible.map((lobby) => (
+            {sorted.map((lobby) => (
               <tr
-                key={lobby.id}
-                className={lobby.id === selectedId ? 'clickable selected' : 'clickable'}
-                onClick={() => setSelectedId(lobby.id)}
+                key={lobby.code}
+                className={lobby.code === selectedCode ? 'clickable selected' : 'clickable'}
+                onClick={() => setSelectedCode(lobby.code)}
               >
                 <td>{lobby.name}</td>
                 <td>{lobby.host}</td>
-                <td>{modeText[lobby.mode]}</td>
+                <td className="num">{lobby.turnSeconds}</td>
                 <td className="num">{lobby.players}/2</td>
               </tr>
             ))}
@@ -52,12 +56,30 @@ export function LobbyBrowser({ onJoin }: { onJoin: (lobby: Lobby) => void }) {
         </table>
       </div>
 
-      {visible.length === 0 && <p className="panel-empty">Лобби с таким режимом пока нет</p>}
+      {lobbies.length === 0 && <p className="panel-empty">Открытых лобби сейчас нет. Создайте своё!</p>}
 
       <br />
-      <button className="btn btn-primary btn-wide" disabled={!canJoin} onClick={() => selected && onJoin(selected)}>
+      <button className="btn btn-primary btn-wide" disabled={!canJoin} onClick={() => selected && onJoin(selected.code)}>
         {selected && selected.players >= 2 ? 'Лобби заполнено' : 'Войти в выбранное лобби'}
       </button>
+
+      <br />
+      <br />
+      <form
+        className="row"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (code.trim()) onJoin(code.trim())
+        }}
+      >
+        <div className="field grow">
+          <label htmlFor="lobby-code">Код приватного лобби</label>
+          <input id="lobby-code" value={code} inputMode="numeric" maxLength={5} onChange={(e) => setCode(e.target.value)} />
+        </div>
+        <button type="submit" className="btn btn-dark">
+          Войти по коду
+        </button>
+      </form>
     </section>
   )
 }

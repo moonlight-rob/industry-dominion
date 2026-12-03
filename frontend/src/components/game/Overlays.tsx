@@ -1,7 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { EMOTES } from '../../game/cards'
-import type { CardInstance, GameState, Side } from '../../game/types'
+import type { CardInstance, GameView, Side } from '../../game/types'
 import { CardView } from './CardView'
 
 // всё поверх стола
@@ -22,31 +21,48 @@ export function CoinFlip({ firstPlayer, firstName }: { firstPlayer: Side; firstN
 }
 
 type GameOverProps = {
-  game: GameState
-  onRematch: () => void
+  game: GameView
+  // реванш только с ботом
+  onRematch: (() => void) | null
+  onLeave: () => void
 }
 
-export function GameOverModal({ game, onRematch }: GameOverProps) {
+export function GameOverModal({ game, onRematch, onLeave }: GameOverProps) {
   const won = game.winner === 'me'
+  let title = won ? 'Победа' : 'Поражение'
+  if (game.spectator) title = `Победил ${game.players[game.winner ?? 'me'].name}`
+  if (game.totalWin && won) title = 'Тотальный демонтаж!'
   return (
     <div className="overlay">
       <div className="panel game-over">
-        <h2 className={won ? 'win' : 'lose'}>{won ? 'Победа' : 'Поражение'}</h2>
+        <h2 className={won || game.spectator ? 'win' : 'lose'}>{title}</h2>
         <p>
           Штабы: {game.players.me.name} {Math.max(0, game.players.me.hp)} - {game.players.opponent.name}{' '}
           {Math.max(0, game.players.opponent.hp)}
         </p>
         <p className="muted">Ходов сыграно: {game.turnNumber}</p>
+        {/* в рейтинге показываем, сколько ELO получили или потеряли */}
+        {game.mode === 'rank' && game.eloChange !== null && (
+          <p className={game.eloChange > 0 ? 'win-text' : 'lose-text'}>
+            ELO: {game.eloChange > 0 ? '+' : ''}
+            {game.eloChange}
+          </p>
+        )}
+        {game.coinsEarned !== null && game.coinsEarned > 0 && <p>Монеты: +{game.coinsEarned}</p>}
         <div className="row game-over-buttons">
-          <button className="btn btn-primary" onClick={onRematch}>
-            Реванш
-          </button>
-          <Link className="btn btn-dark" to="/play">
+          {onRematch && (
+            <button className="btn btn-primary" onClick={onRematch}>
+              Реванш
+            </button>
+          )}
+          <button className="btn btn-dark" onClick={onLeave}>
             В лобби
-          </Link>
-          <Link className="btn btn-ghost" to="/history">
-            История
-          </Link>
+          </button>
+          {!game.spectator && (
+            <Link className="btn btn-ghost" to="/history">
+              История
+            </Link>
+          )}
         </div>
       </div>
     </div>
@@ -84,12 +100,14 @@ export function DiscardViewer({ title, cards, onClose }: DiscardProps) {
 
 type MenuProps = {
   finished: boolean
+  // зритель может только уйти
+  spectator: boolean
   onSurrender: () => void
   onLeave: () => void
 }
 
 // меню матча. "Сдаться" - со второго клика
-export function MatchMenu({ finished, onSurrender, onLeave }: MenuProps) {
+export function MatchMenu({ finished, spectator, onSurrender, onLeave }: MenuProps) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState<'surrender' | 'leave' | null>(null)
 
@@ -109,7 +127,7 @@ export function MatchMenu({ finished, onSurrender, onLeave }: MenuProps) {
 
   // выход посреди матча = поражение
   function leave() {
-    if (!finished && confirming !== 'leave') {
+    if (!finished && !spectator && confirming !== 'leave') {
       setConfirming('leave')
       return
     }
@@ -123,9 +141,11 @@ export function MatchMenu({ finished, onSurrender, onLeave }: MenuProps) {
       </button>
       {open && (
         <div className="match-menu-list">
-          <button onClick={surrender} disabled={finished}>
-            {confirming === 'surrender' ? 'Точно сдаться?' : 'Сдаться'}
-          </button>
+          {!spectator && (
+            <button onClick={surrender} disabled={finished}>
+              {confirming === 'surrender' ? 'Точно сдаться?' : 'Сдаться'}
+            </button>
+          )}
           <button onClick={leave}>{confirming === 'leave' ? 'Выйти? Будет поражение' : 'Выйти в лобби'}</button>
           <button onClick={close}>Вернуться к игре</button>
         </div>
@@ -134,7 +154,7 @@ export function MatchMenu({ finished, onSurrender, onLeave }: MenuProps) {
   )
 }
 
-export function EmotePanel({ onSend }: { onSend: (emote: string) => void }) {
+export function EmotePanel({ emotes, onSend }: { emotes: string[]; onSend: (emote: string) => void }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="emotes">
@@ -143,7 +163,7 @@ export function EmotePanel({ onSend }: { onSend: (emote: string) => void }) {
       </button>
       {open && (
         <div className="emote-list">
-          {EMOTES.map((emote) => (
+          {emotes.map((emote) => (
             <button
               key={emote}
               onClick={() => {
@@ -197,5 +217,23 @@ export function DiscardPile({ side, cards, onOpen }: PileProps) {
       {top ? <CardView instance={top} size="mini" /> : <span className="discard-empty">сброс</span>}
       <span className="discard-count">{cards.length}</span>
     </button>
+  )
+}
+
+// кто-то отключился: ждём до минуты, потом техническое поражение
+export function ReconnectOverlay({ paused }: { paused: { who: Side; secondsLeft: number } }) {
+  const [left, setLeft] = useState(paused.secondsLeft)
+
+  useEffect(() => {
+    const timer = setInterval(() => setLeft((s) => Math.max(0, s - 1)), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  // плашка, а не окно: стол и меню остаются доступны
+  return (
+    <div className="reconnect-banner" role="status">
+      <b>{paused.who === 'opponent' ? 'Соперник отключился.' : 'Переподключаемся...'}</b> Ждём ещё {left} сек, потом
+      техническое поражение.
+    </div>
   )
 }
