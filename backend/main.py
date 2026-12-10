@@ -880,9 +880,10 @@ def with_rate(table: dict) -> list:
 def stats(authorization: str = Header(default="")):
     with Session(engine) as db:
         user = get_user(db, authorization)
+        # бои с ботом не считаем, это тренировка - на проценты побед не влияют
         matches = db.scalars(
             select(Match)
-            .where(or_(Match.player_id == user.id, Match.opponent_id == user.id))
+            .where(or_(Match.player_id == user.id, Match.opponent_id == user.id), Match.mode != "bot")
             .order_by(Match.created_at.desc())
             .limit(200)
         ).all()
