@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { modeText, type MatchMode } from '../api/matches'
 import { statsRequest, type StatRow, type Stats } from '../api/stats'
 import { news } from '../data/news'
@@ -30,9 +29,6 @@ export function NewsPage() {
               ))}
             </article>
           ))}
-          <Link to="/rules" className="btn btn-ghost btn-small">
-            Правила игры
-          </Link>
         </section>
 
         <div className="page-column">
@@ -41,14 +37,14 @@ export function NewsPage() {
             {stats && stats.me.matches > 0 ? (
               <>
                 <p>
-                  Матчей: <b>{stats.me.matches}</b>, в среднем <b>{Math.round(stats.me.avg_duration_sec / 60)} мин</b> на бой
+                  Матчей с людьми: <b>{stats.me.matches}</b>, в среднем <b>{Math.round(stats.me.avg_duration_sec / 60)} мин</b> на бой
                 </p>
                 <StatTable title="По режимам" rows={stats.me.modes.map((row) => ({ ...row, name: modeText[row.name as MatchMode] ?? row.name }))} />
                 <StatTable title="По колодам" rows={stats.me.decks} />
                 <StatTable title="Любимые карты (в скольких боях сыграна)" rows={stats.me.cards} />
               </>
             ) : (
-              <p className="muted">Сыграйте пару боёв, и тут появятся цифры.</p>
+              <p className="muted">Сыграйте пару боёв с людьми, и тут появятся цифры. Бои с ботом не считаются.</p>
             )}
           </section>
         </div>

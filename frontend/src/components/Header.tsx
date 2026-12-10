@@ -3,7 +3,7 @@ import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../hooks/useNotifications'
 
-// Профиль открывается кликом по своему нику справа, правила - со страницы новостей.
+// Профиль открывается кликом по своему нику справа.
 const links = [
   { to: '/play', title: 'Играть' },
   { to: '/decks', title: 'Колоды' },
@@ -12,6 +12,7 @@ const links = [
   { to: '/history', title: 'История' },
   { to: '/shop', title: 'Магазин' },
   { to: '/news', title: 'Новости' },
+  { to: '/rules', title: 'Правила' },
 ]
 
 export function Header() {

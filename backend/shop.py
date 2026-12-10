@@ -11,8 +11,6 @@ ITEMS = [
     {"id": "frame-spark", "kind": "frame", "value": "spark", "name": "Рамка под напряжением", "price": 600},
     # рубашки карт (их видит соперник)
     {"id": "back-rivets", "kind": "back", "value": "rivets", "name": "Рубашка \"Заклёпки\"", "price": 150},
-    {"id": "back-blueprint", "kind": "back", "value": "blueprint", "name": "Рубашка \"Чертёж\"", "price": 250},
-    {"id": "back-furnace", "kind": "back", "value": "furnace", "name": "Рубашка \"Топка\"", "price": 400},
     {"id": "back-piston", "kind": "back", "value": "piston", "name": "Рубашка \"Поршни\"", "price": 200},
     {"id": "back-oil", "kind": "back", "value": "oil", "name": "Рубашка \"Нефть\"", "price": 250},
     {"id": "back-acid", "kind": "back", "value": "acid", "name": "Рубашка \"Кислота\"", "price": 250},

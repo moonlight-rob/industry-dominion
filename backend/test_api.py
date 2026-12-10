@@ -100,7 +100,8 @@ def test_bot_match_is_saved_to_history(client):
     assert len(history) == 1 and history[0]["mode"] == "bot" and history[0]["result"] == "lose"
     details = client.get(f"/api/matches/{history[0]['id']}", headers=headers).json()
     assert details["log"][-1].endswith("сдаётся")
-    assert client.get("/api/stats", headers=headers).json()["me"]["matches"] == 1
+    # бой с ботом есть в истории, но в статистику не идёт
+    assert client.get("/api/stats", headers=headers).json()["me"]["matches"] == 0
 
 
 def test_ranked_match_changes_elo(client):

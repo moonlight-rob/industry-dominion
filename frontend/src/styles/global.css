@@ -1076,6 +1076,52 @@ a.list-item {
   width: 56px;
   height: 78px;
 }
+/* Превью товара - кнопка: по клику открывается крупно. */
+.shop-zoom {
+  padding: 4px;
+  background: none;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: zoom-in;
+  transition: transform 0.15s;
+}
+.shop-zoom:hover {
+  transform: scale(1.08);
+}
+.shop-zoom-box {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 380px;
+  text-align: center;
+}
+.shop-zoom-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  background: none;
+  border: 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.shop-zoom-back {
+  width: 220px;
+  height: 312px;
+}
+.shop-zoom-avatar {
+  width: 160px;
+  height: 160px;
+  font-size: 64px;
+  border-width: 8px;
+}
+.shop-zoom-emote {
+  margin: 30px 0;
+  padding: 14px 26px;
+  font-size: 28px;
+  border-radius: 24px;
+}
 .emote-preview {
   padding: 6px 12px;
   background: var(--paper-50);
@@ -1158,12 +1204,12 @@ a.list-item {
   color: var(--brass-300);
 }
 
-/* В шапке стало 7 пунктов и монеты - ужимаем отступы, чтобы влезло в 1280. */
+/* В шапке 8 пунктов и монеты - ужимаем отступы, чтобы влезло в 1280. */
 .header {
   gap: 16px;
 }
 .nav a {
-  padding: 8px 9px;
+  padding: 8px 7px;
 }
 .user-box {
   gap: 10px;
@@ -1173,8 +1219,8 @@ a.list-item {
   text-decoration: none;
 }
 
-/* Меню в бургер уже с 1100px, иначе 7 пунктов не влезают. */
-@media (max-width: 1100px) {
+/* Меню в бургер уже с 1200px, иначе 8 пунктов не влезают. */
+@media (max-width: 1200px) {
   .header {
     flex-wrap: wrap;
   }
