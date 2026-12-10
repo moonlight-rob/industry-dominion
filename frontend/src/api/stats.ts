@@ -9,12 +9,6 @@ export type StatRow = {
 }
 
 export type Stats = {
-  global: {
-    matches: number
-    modes: Record<string, number>
-    decks: StatRow[]
-    cards: StatRow[]
-  }
   me: {
     matches: number
     avg_duration_sec: number

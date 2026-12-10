@@ -245,6 +245,11 @@ def apply_effect(game, side, effect, lane):
         unit = unit_at(game, side, lane)
         unit["tempAttack"] += amount
         add_log(game, f"{card(unit)['name']} получает +{amount} к атаке до конца хода")
+    elif kind == "boost_all":
+        for slot in player["lanes"]:
+            if slot["unit"]:
+                slot["unit"]["tempAttack"] += amount
+        add_log(game, f"Все юниты {player['name']} получают +{amount} к атаке до конца хода")
     elif kind == "damage_opposite":
         target = unit_at(game, other(side), lane)
         target["damage"] += amount
@@ -472,6 +477,19 @@ def elo_delta(winner_elo, loser_elo):
 # --- бот ---
 
 
+def bot_wants(game, side, template):
+    # не тратить карту впустую: ремонт при целом штабе, усиление без юнитов
+    kinds = [effect["kind"] for effect in template["onPlay"]]
+    if template["type"] != "spell":
+        return True
+    if "repair_hq" in kinds and game["players"][side]["hp"] > MAX_HP - 4:
+        return False
+    if "boost_all" in kinds:
+        units = [lane for lane in range(LANES) if unit_at(game, side, lane)]
+        return len(units) >= 2
+    return True
+
+
 def bot_step(game, side):
     # 1 вызов = 1 действие. False = делать нечего, пора завершать ход
     bot = game["players"][side]
@@ -481,6 +499,8 @@ def bot_step(game, side):
         if why_cannot_play(game, side, instance):
             continue
         template = card(instance)
+        if not bot_wants(game, side, template):
+            continue
         lanes = valid_lanes(game, side, instance)
         if template["type"] == "spell" and not needs_lane(template):
             play_card(game, side, instance["instanceId"], None)
@@ -510,13 +530,15 @@ def bot_step(game, side):
         draw_for_action(game, side)
         return True
 
-    # форсаж построек всегда, юнитов - только подрывника при цели
+    # форсаж построек всегда, юнитов - подрывника при цели
+    # или если юнит всё равно не может атаковать (завеса напротив)
     for lane in range(LANES):
         if can_flip(game, side, lane, "building"):
             flip_card(game, side, lane, "building")
             return True
         unit = unit_at(game, side, lane)
-        if unit and unit["cardId"] == "sapper" and can_flip(game, side, lane, "unit"):
+        useful = unit and (unit["cardId"] == "sapper" or is_blocked(game, side, lane))
+        if useful and can_flip(game, side, lane, "unit"):
             flip_card(game, side, lane, "unit")
             return True
     return False

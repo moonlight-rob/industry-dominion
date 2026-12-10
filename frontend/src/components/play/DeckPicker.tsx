@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { decksRequest, type Deck } from '../../api/decks'
 import { LAND_INFO } from '../../game/cardInfo'
+import { CardArtImage } from '../CardArtImage'
 
 type Props = {
   value: string
@@ -54,8 +55,11 @@ export function DeckPicker({ value, onChange }: Props) {
           {showList && (
             <ul className="deck-list">
               {selected.cards.map((item) => (
-                <li key={item.card.id}>
-                  {item.copies} x {item.card.name}
+                <li key={item.card.id} title={item.card.text}>
+                  <CardArtImage cardId={item.card.id} />
+                  <span>
+                    {item.copies} x {item.card.name}
+                  </span>
                 </li>
               ))}
             </ul>
