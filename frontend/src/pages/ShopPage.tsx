@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 import { ApiError } from '../api/client'
 import { buyItem, equipItem, shopRequest, type ShopData, type ShopItem } from '../api/shop'
 import { refreshNotifications } from '../hooks/useNotifications'
@@ -19,6 +20,8 @@ export function ShopPage() {
   const [data, setData] = useState<ShopData | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  // Товар, который открыли крупно. null - окно закрыто.
+  const [zoomed, setZoomed] = useState<ShopItem | null>(null)
 
   const load = useCallback(() => {
     shopRequest()
@@ -81,8 +84,11 @@ export function ShopPage() {
               .filter((item) => item.kind === kind)
               .map((item) => (
                 <div key={item.id} className={item.equipped ? 'shop-item equipped' : 'shop-item'}>
-                  <ItemPreview item={item} />
-                  <b>{item.name}</b>
+                  <button className="shop-zoom" title="Посмотреть крупно" onClick={() => setZoomed(item)}>
+                    <ItemPreview item={item} />
+                  </button>
+                  {/* У эмоции текст и так виден на превью, подпись не нужна. */}
+                  {item.kind !== 'emote' && <b>{item.name}</b>}
                   {item.owned ? (
                     <ItemOwnedButton item={item} onEquip={(id, text) => run(() => equipItem(id), text)} />
                   ) : (
@@ -99,7 +105,42 @@ export function ShopPage() {
           </div>
         </section>
       ))}
+
+      {zoomed && <ZoomedItem item={zoomed} onClose={() => setZoomed(null)} />}
     </main>
+  )
+}
+
+// Окно с товаром крупно. Закрывается крестиком, кликом мимо окна или клавишей Esc.
+function ZoomedItem({ item, onClose }: { item: ShopItem; onClose: () => void }) {
+  const { user } = useAuth()
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  // Рамку показываем на своей букве, чтобы было понятно, как это будет выглядеть.
+  const letter = user?.username.charAt(0).toUpperCase() ?? 'A'
+
+  return (
+    <div className="overlay" onClick={onClose}>
+      {/* Клик внутри окна не должен его закрывать. */}
+      <div className="panel shop-zoom-box" onClick={(event) => event.stopPropagation()}>
+        <button className="shop-zoom-close" aria-label="Закрыть" onClick={onClose}>
+          X
+        </button>
+        {item.kind === 'frame' && <div className={`avatar shop-zoom-avatar frame-${item.value}`}>{letter}</div>}
+        {item.kind === 'back' && <div className={`card-back shop-zoom-back back-${item.value}`} />}
+        {item.kind === 'emote' && <span className="emote-preview shop-zoom-emote">{item.value}</span>}
+        {item.kind !== 'emote' && <h2>{item.name}</h2>}
+        <p className="muted small">{kindHint[item.kind]}</p>
+        <p>{item.owned ? 'Уже куплено' : `Цена: ${item.price} монет`}</p>
+      </div>
+    </div>
   )
 }
 

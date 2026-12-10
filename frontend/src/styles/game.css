@@ -1439,17 +1439,4 @@
 .deck.back-train {
   background: url('/backs/train.webp') center / cover, #2a2f36;
 }
-/* а эти две пока нарисованы прямо в css */
-.card-back.back-blueprint,
-.deck.back-blueprint {
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.25) 1px, transparent 1px) 0 0 / 12px 12px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.25) 1px, transparent 1px) 0 0 / 12px 12px,
-    #1d4f8f;
-}
-.card-back.back-furnace,
-.deck.back-furnace {
-  background:
-    radial-gradient(ellipse at 50% 85%, #ffcf5a 0, #ff7a1a 25%, transparent 60%),
-    #2b1b14;
-}
+/* у кого надета старая рубашка, которой уже нет в магазине, - видна обычная */
