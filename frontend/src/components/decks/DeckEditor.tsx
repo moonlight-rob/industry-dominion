@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import type { DeckInput } from '../../api/decks'
 import { LAND_INFO, TYPE_LABEL } from '../../game/cardInfo'
+import { CardArtImage } from '../CardArtImage'
 import type { CardInfo, CardLandType, LandType } from '../../game/types'
 
 // Те же правила, что на сервере (правила, раздел 3).
 const MIN_CARDS = 40
-const MAX_COPIES = 3
+const MAX_COPIES = 4
 const LAND_TYPES: LandType[] = ['coal', 'steel', 'oil', 'power', 'chem']
 
 type Props = {
@@ -112,9 +113,14 @@ export function DeckEditor({ cards, start, busy, error, onSave, onCancel }: Prop
             {visible.map((card) => (
               <tr key={card.id} title={card.text}>
                 <td>
-                  <b>{card.name}</b>
-                  <br />
-                  <small className="muted">{card.text}</small>
+                  <div className="deck-card">
+                    <CardArtImage className="deck-card-art" cardId={card.id} />
+                    <div>
+                      <b>{card.name}</b>
+                      <br />
+                      <small className="muted">{card.text}</small>
+                    </div>
+                  </div>
                 </td>
                 <td>
                   {TYPE_LABEL[card.type]}
