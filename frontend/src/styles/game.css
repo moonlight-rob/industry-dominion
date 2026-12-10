@@ -253,11 +253,8 @@
   height: 100%;
   border: 3px solid var(--brass-500);
   border-radius: 6px;
-  /* шестерёнка */
-  background:
-    radial-gradient(circle, transparent 9px, var(--brass-500) 10px, var(--brass-500) 14px, transparent 15px),
-    radial-gradient(circle, var(--brass-700) 20px, transparent 21px),
-    #842a22;
+  /* шестерёнка на красном, картинка из public/backs */
+  background: url('/backs/default.webp') center / cover, #842a22;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.6);
 }
 
@@ -1176,6 +1173,11 @@
   bottom: calc(100% + 8px);
   min-width: 120px;
 }
+/* эмоций много - раскладываем в 2 столбика, чтобы список не уехал за край стола */
+.emote-list:has(button:nth-child(7)) {
+  grid-template-columns: 1fr 1fr;
+  min-width: 300px;
+}
 
 .match-menu-list button,
 .emote-list button {
@@ -1408,12 +1410,36 @@
 }
 
 /* рубашки из магазина: на картах в руке и на колоде */
+/* рубашки-картинки из public/backs, имя файла = value в backend/shop.py */
 .card-back.back-rivets,
 .deck.back-rivets {
-  background:
-    radial-gradient(circle at 12px 12px, var(--brass-300) 3px, transparent 4px) 0 0 / 24px 24px,
-    #4a4f57;
+  background: url('/backs/rivets.webp') center / cover, #2a2f36;
 }
+.card-back.back-piston,
+.deck.back-piston {
+  background: url('/backs/piston.webp') center / cover, #2a2f36;
+}
+.card-back.back-oil,
+.deck.back-oil {
+  background: url('/backs/oil.webp') center / cover, #2a2f36;
+}
+.card-back.back-acid,
+.deck.back-acid {
+  background: url('/backs/acid.webp') center / cover, #2a2f36;
+}
+.card-back.back-coil,
+.deck.back-coil {
+  background: url('/backs/coil.webp') center / cover, #2a2f36;
+}
+.card-back.back-clock,
+.deck.back-clock {
+  background: url('/backs/clock.webp') center / cover, #2a2f36;
+}
+.card-back.back-train,
+.deck.back-train {
+  background: url('/backs/train.webp') center / cover, #2a2f36;
+}
+/* а эти две пока нарисованы прямо в css */
 .card-back.back-blueprint,
 .deck.back-blueprint {
   background:
