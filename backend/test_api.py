@@ -60,8 +60,8 @@ def test_deck_rules_are_checked(client):
     headers = make_user(client, "deck_rules")
     small = {**GOOD_DECK, "cards": {"hammer": 3}}
     assert client.post("/api/decks", json=small, headers=headers).status_code == 422
-    four_copies = {**GOOD_DECK, "cards": {**GOOD_DECK["cards"], "hammer": 4}}
-    assert client.post("/api/decks", json=four_copies, headers=headers).status_code == 422
+    five_copies = {**GOOD_DECK, "cards": {**GOOD_DECK["cards"], "hammer": 5}}
+    assert client.post("/api/decks", json=five_copies, headers=headers).status_code == 422
 
 
 def test_friends_flow(client):

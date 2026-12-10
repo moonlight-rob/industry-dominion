@@ -1,0 +1,384 @@
+{
+  "style": "Card game illustration in the style of the Adventure Time cartoon: simple rounded shapes, thick clean outlines, flat bright colors, playful and slightly absurd mood, steampunk / dieselpunk industrial setting. No text, no letters, no card frame, no border. Horizontal 16:10 composition, subject centered, plain readable background.",
+  "back_style": "Card back design for a steampunk / dieselpunk card game, same cartoon style: thick clean outlines, flat bright colors. Symmetrical ornamental composition that fills the whole image edge to edge, works when shown small. No text, no letters, no numbers, no logos. Vertical 2:3 composition.",
+  "assets": [
+    {
+      "id": "stoker",
+      "kind": "card",
+      "name": "Кочегар",
+      "note": "юнит, участок any",
+      "subject": "a cheerful little stoker worker with a coal shovel, sooty face, rolled-up sleeves, standing next to a small glowing boiler."
+    },
+    {
+      "id": "mechanic",
+      "kind": "card",
+      "name": "Механик",
+      "note": "юнит, участок any",
+      "subject": "a lanky mechanic with goggles on the forehead and a giant wrench, toolbox full of gears, a blueprint sticking out of a pocket."
+    },
+    {
+      "id": "blueprint",
+      "kind": "card",
+      "name": "Свежий чертёж",
+      "note": "директива, участок any",
+      "subject": "a fresh rolled-out blueprint sheet with glowing white lines of a strange machine, pencil and compass lying on it."
+    },
+    {
+      "id": "smokestack",
+      "kind": "card",
+      "name": "Дымовая труба",
+      "note": "постройка, участок any",
+      "subject": "a tall brick factory smokestack puffing a huge round cloud of black smoke shaped like a fist."
+    },
+    {
+      "id": "hammer",
+      "kind": "card",
+      "name": "Паровой молот",
+      "note": "юнит, участок coal",
+      "subject": "a bulky steam-powered hammer robot on short legs, piston arm raised for a big hit, steam hissing from cracks."
+    },
+    {
+      "id": "cart",
+      "kind": "card",
+      "name": "Угольная вагонетка",
+      "note": "юнит, участок coal",
+      "subject": "a coal mine cart on rails with grumpy eyes, overflowing with burning coal, rolling fast and leaving sparks."
+    },
+    {
+      "id": "stormer",
+      "kind": "card",
+      "name": "Угольный штурмовик",
+      "note": "юнит, участок coal",
+      "subject": "a chunky coal miner soldier charging forward, glowing furnace backpack puffing black smoke, oversized pickaxe."
+    },
+    {
+      "id": "sapper",
+      "kind": "card",
+      "name": "Подрывник",
+      "note": "юнит, участок coal",
+      "subject": "a nervous sapper with a round helmet carrying a lit dynamite bundle, fuse sparkling, sweat drops flying."
+    },
+    {
+      "id": "boiler",
+      "kind": "card",
+      "name": "Котельная",
+      "note": "постройка, участок coal",
+      "subject": "a round boiler room building with a big pressure gauge needle in the red zone, pipes glowing hot orange."
+    },
+    {
+      "id": "barrage",
+      "kind": "card",
+      "name": "Артобстрел",
+      "note": "директива, участок coal",
+      "subject": "a squat artillery cannon made of pipes and rivets firing a glowing coal shell across the sky."
+    },
+    {
+      "id": "furnace",
+      "kind": "card",
+      "name": "Топка",
+      "note": "директива, участок coal",
+      "subject": "an open furnace mouth with roaring fire, a small robot happily jumping into it, flames forming a cannonball."
+    },
+    {
+      "id": "welder",
+      "kind": "card",
+      "name": "Сварщик",
+      "note": "юнит, участок steel",
+      "subject": "a stocky welder in a heavy mask with a bright blue welding torch, shower of sparks around."
+    },
+    {
+      "id": "guard",
+      "kind": "card",
+      "name": "Клёпаный страж",
+      "note": "юнит, участок steel",
+      "subject": "a huge armored guard made of riveted steel plates, tiny head, holding a big rivet shield, standing firm."
+    },
+    {
+      "id": "plate",
+      "kind": "card",
+      "name": "Бронеплита",
+      "note": "постройка, участок steel",
+      "subject": "a massive steel armor plate covered in rivets standing like a wall, small dents from hits."
+    },
+    {
+      "id": "workshop",
+      "kind": "card",
+      "name": "Ремонтный цех",
+      "note": "постройка, участок steel",
+      "subject": "a cozy repair workshop with a mechanical arm fixing a broken robot, spare parts hanging on the wall."
+    },
+    {
+      "id": "poisoner",
+      "kind": "card",
+      "name": "Химик-отравитель",
+      "note": "юнит, участок chem",
+      "subject": "a sly chemist in a long coat with green bubbling flasks, purple fumes curling around his grin."
+    },
+    {
+      "id": "sprayer",
+      "kind": "card",
+      "name": "Распылитель",
+      "note": "юнит, участок chem",
+      "subject": "a small round robot with a backpack tank and a spray nozzle, puffing a cloud of yellow-green mist."
+    },
+    {
+      "id": "acidgolem",
+      "kind": "card",
+      "name": "Кислотный голем",
+      "note": "юнит, участок chem",
+      "subject": "a hulking golem made of dripping green acid sludge with metal scraps floating inside, hissing smoke."
+    },
+    {
+      "id": "fog",
+      "kind": "card",
+      "name": "Ядовитый туман",
+      "note": "директива, участок chem",
+      "subject": "a thick creeping poisonous green fog with glowing eyes rolling over a battlefield."
+    },
+    {
+      "id": "sabotage",
+      "kind": "card",
+      "name": "Диверсия",
+      "note": "директива, участок chem",
+      "subject": "a shadowy saboteur in a gas mask cutting cables of a machine, sparks and broken gears flying."
+    },
+    {
+      "id": "gascurtain",
+      "kind": "card",
+      "name": "Газовая завеса",
+      "note": "постройка, участок chem",
+      "subject": "a row of gas pipes releasing a thick purple curtain of gas, a confused robot unable to walk through."
+    },
+    {
+      "id": "courier",
+      "kind": "card",
+      "name": "Мотокурьер",
+      "note": "юнит, участок oil",
+      "subject": "a goofy courier on a smoky oil motorcycle carrying a big parcel, scarf flapping in the wind."
+    },
+    {
+      "id": "tanker",
+      "kind": "card",
+      "name": "Цистерна",
+      "note": "юнит, участок oil",
+      "subject": "a fat round oil tank on wheels with a smug face, thick steel walls, oil dripping from a valve."
+    },
+    {
+      "id": "armortrain",
+      "kind": "card",
+      "name": "Бронепоезд",
+      "note": "юнит, участок oil",
+      "subject": "a short armored locomotive with a cow catcher and cannons, puffing black smoke, charging down the rails."
+    },
+    {
+      "id": "tugboat",
+      "kind": "card",
+      "name": "Буксир",
+      "note": "директива, участок oil",
+      "subject": "a small determined tugboat robot pulling a heavy cable with a big hook, oily river waves."
+    },
+    {
+      "id": "derrick",
+      "kind": "card",
+      "name": "Нефтевышка",
+      "note": "постройка, участок oil",
+      "subject": "a tall oil derrick pumping black oil, little workers cheering below, oil splashing like a fountain."
+    },
+    {
+      "id": "default",
+      "kind": "back",
+      "name": "Рубашка \"Обычная\"",
+      "note": "значение для магазина: default",
+      "subject": "a big brass gear in the center on a deep red enameled background, small rivets along the edge"
+    },
+    {
+      "id": "rivets",
+      "kind": "back",
+      "name": "Рубашка \"Заклёпки\"",
+      "note": "значение для магазина: rivets",
+      "subject": "dark gunmetal steel plate covered with an even grid of round brass rivets, a riveted brass frame"
+    },
+    {
+      "id": "blueprint",
+      "kind": "back",
+      "name": "Рубашка \"Чертёж\"",
+      "note": "значение для магазина: blueprint",
+      "subject": "blue engineering blueprint paper with white technical lines of a steam engine, a fine grid, compass circles"
+    },
+    {
+      "id": "furnace",
+      "kind": "back",
+      "name": "Рубашка \"Топка\"",
+      "note": "значение для магазина: furnace",
+      "subject": "the round door of a furnace with glowing orange fire behind the grate, dark soot-covered iron around it"
+    },
+    {
+      "id": "piston",
+      "kind": "back",
+      "name": "Рубашка \"Поршни\"",
+      "note": "значение для магазина: piston",
+      "subject": "two crossed steam pistons with connecting rods in polished copper on a dark green background"
+    },
+    {
+      "id": "coil",
+      "kind": "back",
+      "name": "Рубашка \"Высокое напряжение\"",
+      "note": "значение для магазина: coil",
+      "subject": "a copper induction coil with blue electric sparks arcing in a symmetric pattern, dark navy background"
+    },
+    {
+      "id": "oil",
+      "kind": "back",
+      "name": "Рубашка \"Нефть\"",
+      "note": "значение для магазина: oil",
+      "subject": "glossy black oil drops forming an emblem, thin gold oil derrick silhouette, deep black and amber colors"
+    },
+    {
+      "id": "acid",
+      "kind": "back",
+      "name": "Рубашка \"Кислота\"",
+      "note": "значение для магазина: acid",
+      "subject": "a glass flask with glowing green acid inside a brass hazard emblem, dark toxic green background with bubbles"
+    },
+    {
+      "id": "train",
+      "kind": "back",
+      "name": "Рубашка \"Паровоз\"",
+      "note": "значение для магазина: train",
+      "subject": "the front of a steam locomotive seen head-on with a round headlight, symmetric, brass and black iron"
+    },
+    {
+      "id": "clock",
+      "kind": "back",
+      "name": "Рубашка \"Часовой механизм\"",
+      "note": "значение для магазина: clock",
+      "subject": "an open clockwork mechanism with many small interlocking brass gears and a clock face, warm bronze tones"
+    },
+    {
+      "id": "foreman",
+      "kind": "card",
+      "name": "Бригадир",
+      "note": "юнит, участок any",
+      "subject": "a stocky foreman in a hard hat with a clipboard and a whistle, pointing forward and shouting orders."
+    },
+    {
+      "id": "toolbox",
+      "kind": "card",
+      "name": "Ящик с инструментом",
+      "note": "постройка, участок any",
+      "subject": "a big battered metal toolbox standing open, wrenches, hammers and screwdrivers sticking out, a few bolts around."
+    },
+    {
+      "id": "riveter",
+      "kind": "card",
+      "name": "Клепальщик",
+      "note": "юнит, участок steel",
+      "subject": "a sturdy riveter in a leather apron holding a pneumatic rivet gun, hot glowing rivets in a bucket at his feet."
+    },
+    {
+      "id": "bastion",
+      "kind": "card",
+      "name": "Стальной бастион",
+      "note": "юнит, участок steel",
+      "subject": "a slow heavy walking steel fortress on two short legs, thick riveted plates, a small cannon on top, steam puffing from vents."
+    },
+    {
+      "id": "forge",
+      "kind": "card",
+      "name": "Кузня",
+      "note": "постройка, участок steel",
+      "subject": "a cozy blacksmith forge with a glowing furnace, an anvil with a red-hot plate on it and a big bellows."
+    },
+    {
+      "id": "emergency",
+      "kind": "card",
+      "name": "Аварийная бригада",
+      "note": "директива, участок steel",
+      "subject": "a small team of repair workers with welding torches and patches rushing to fix a cracked steel wall, warning lights flashing."
+    },
+    {
+      "id": "acidrain",
+      "kind": "card",
+      "name": "Кислотный дождь",
+      "note": "директива, участок chem",
+      "subject": "green acid rain falling from a toxic cloud onto rusty metal, sizzling puddles and holes eaten through steel sheets."
+    },
+    {
+      "id": "lab",
+      "kind": "card",
+      "name": "Подпольная лаборатория",
+      "note": "постройка, участок chem",
+      "subject": "a hidden underground chemistry lab, bubbling flasks and tubes, glowing green liquids, a single hanging lamp."
+    },
+    {
+      "id": "dragster",
+      "kind": "card",
+      "name": "Нефтяной болид",
+      "note": "юнит, участок oil",
+      "subject": "a tiny super fast oil-powered racing car with huge exhaust pipes spitting black smoke and flames, motion lines."
+    },
+    {
+      "id": "refinery",
+      "kind": "card",
+      "name": "Нефтезавод",
+      "note": "постройка, участок oil",
+      "subject": "an oil refinery with tall distillation towers, pipes, tanks and a burning gas flare on top."
+    },
+    {
+      "id": "fueltank",
+      "kind": "card",
+      "name": "Полный бак",
+      "note": "директива, участок oil",
+      "subject": "a fuel nozzle pouring golden oil into a tank, the fuel gauge needle jumping to full, sparks of energy around."
+    },
+    {
+      "id": "lineman",
+      "kind": "card",
+      "name": "Монтёр",
+      "note": "юнит, участок power",
+      "subject": "an electric lineman climbing a wooden power pole with climbing spikes, tool belt, coil of cable on the shoulder."
+    },
+    {
+      "id": "tesla",
+      "kind": "card",
+      "name": "Катушка Теслы",
+      "note": "юнит, участок power",
+      "subject": "a walking tesla coil robot crackling with blue lightning arcs between its copper spheres."
+    },
+    {
+      "id": "dynamo",
+      "kind": "card",
+      "name": "Динамо-машина",
+      "note": "юнит, участок power",
+      "subject": "a big friendly dynamo machine on wheels with a spinning flywheel, copper windings and small lightning sparks."
+    },
+    {
+      "id": "generator",
+      "kind": "card",
+      "name": "Генератор",
+      "note": "постройка, участок power",
+      "subject": "a large industrial electric generator in a brick hall, humming, gauges and big knife switches, blue glow."
+    },
+    {
+      "id": "spark",
+      "kind": "card",
+      "name": "Искра",
+      "note": "директива, участок power",
+      "subject": "a single huge electric spark jumping between two cable ends, bright blue flash, small burnt marks."
+    },
+    {
+      "id": "surge",
+      "kind": "card",
+      "name": "Скачок напряжения",
+      "note": "директива, участок power",
+      "subject": "a voltmeter needle slamming into the red zone, light bulbs around glowing too bright, lightning bolts."
+    },
+    {
+      "id": "shortcircuit",
+      "kind": "card",
+      "name": "Короткое замыкание",
+      "note": "директива, участок power",
+      "subject": "a fuse box sparking and smoking from a short circuit, tangled wires, small blue sparks flying out."
+    }
+  ]
+}
