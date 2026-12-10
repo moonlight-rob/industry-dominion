@@ -11,6 +11,7 @@
 #   bounce_opposite юнит соперника в зоне уходит в руку владельца
 #   disable_land    заглушить участок соперника в зоне
 #   sacrifice_own   уничтожить своего юнита в зоне (цена)
+#   boost_all       все свои юниты: +атака до конца хода
 # "в зоне" = зона карты на поле, у директивы - зона, куда её бросили
 #
 # static у построек (действует, пока стоит):
@@ -83,6 +84,14 @@ CARD_LIST = [
         "smokestack", "Дымовая труба", 1, "any",
         "Форсаж: 1 урон штабу соперника.", on_flip=[effect("damage_hq", 1)],
     ),
+    unit(
+        "foreman", "Бригадир", 1, "any", 1, 3,
+        "Форсаж: 1 урон юниту напротив.", on_flip=[effect("damage_opposite", 1)],
+    ),
+    building(
+        "toolbox", "Ящик с инструментом", 0, "any",
+        "Юнит в этой зоне получает +1 к защите.", static={"kind": "guard", "amount": 1},
+    ),
     # --- уголь: натиск и жертвы ---
     unit("hammer", "Паровой молот", 1, "coal", 3, 2, "Бьёт сильно, но долго не живёт."),
     unit(
@@ -117,6 +126,16 @@ CARD_LIST = [
         "workshop", "Ремонтный цех", 1, "steel",
         "Форсаж: снять 1 урон со всех своих юнитов.", on_flip=[effect("repair_all", 1)],
     ),
+    unit(
+        "riveter", "Клепальщик", 1, "steel", 1, 3,
+        "Форсаж: снять 1 урон со всех своих юнитов.", on_flip=[effect("repair_all", 1)],
+    ),
+    unit("bastion", "Стальной бастион", 2, "steel", 3, 3, "Медленный, но пробить его непросто."),
+    building(
+        "forge", "Кузня", 1, "steel",
+        "Форсаж: штаб восстанавливает 1.", on_flip=[effect("repair_hq", 1)],
+    ),
+    spell("emergency", "Аварийная бригада", 1, "steel", "Штаб восстанавливает 3.", [effect("repair_hq", 3)]),
     # --- химия: ослабить и заглушить ---
     unit(
         "poisoner", "Химик-отравитель", 1, "chem", 2, 2,
@@ -140,6 +159,16 @@ CARD_LIST = [
         "gascurtain", "Газовая завеса", 1, "chem",
         "Юнит соперника в этой зоне не может атаковать.", static={"kind": "block", "amount": 0},
     ),
+    spell(
+        "acidrain", "Кислотный дождь", 2, "chem",
+        "Бросьте в зону: юнит соперника в ней теряет 1 атаки навсегда и получает 3 урона.",
+        [effect("weaken_opposite", 1), effect("damage_opposite", 3)],
+    ),
+    building(
+        "lab", "Подпольная лаборатория", 1, "chem",
+        "Форсаж: юнит соперника напротив навсегда теряет 1 атаки.",
+        on_flip=[effect("weaken_opposite", 1)],
+    ),
     # --- нефть: темп и добор ---
     unit(
         "courier", "Мотокурьер", 1, "oil", 2, 2,
@@ -156,6 +185,44 @@ CARD_LIST = [
         "derrick", "Нефтевышка", 1, "oil",
         "Форсаж: взять 1 карту.", on_flip=[effect("draw", 1)],
     ),
+    unit("dragster", "Нефтяной болид", 1, "oil", 3, 1, "Быстрый и хрупкий."),
+    building(
+        "refinery", "Нефтезавод", 2, "oil",
+        "Форсаж: взять 2 карты.", on_flip=[effect("draw", 2)],
+    ),
+    spell(
+        "fueltank", "Полный бак", 1, "oil",
+        "Бросьте в зону со своим юнитом: он получает +3 к атаке до конца хода. Взять 1 карту.",
+        [effect("boost_lane", 3), effect("draw", 1)],
+    ),
+    # --- энергия: добор, дешёвые директивы, усиления на ход ---
+    unit(
+        "lineman", "Монтёр", 1, "power", 1, 3,
+        "При выходе: взять 1 карту.", on_play=[effect("draw", 1)],
+    ),
+    unit(
+        "tesla", "Катушка Теслы", 2, "power", 3, 3,
+        "Форсаж: 2 урона юниту напротив.", on_flip=[effect("damage_opposite", 2)],
+    ),
+    unit(
+        "dynamo", "Динамо-машина", 2, "power", 2, 4,
+        "Форсаж: взять 2 карты.", on_flip=[effect("draw", 2)],
+    ),
+    building(
+        "generator", "Генератор", 1, "power",
+        "Форсаж: юнит в этой зоне получает +1 к атаке до конца хода. Взять 1 карту.",
+        on_flip=[effect("boost_lane", 1), effect("draw", 1)],
+    ),
+    spell(
+        "spark", "Искра", 1, "power",
+        "Бросьте в зону: 2 урона юниту соперника в ней. Взять 1 карту.",
+        [effect("damage_opposite", 2), effect("draw", 1)],
+    ),
+    spell(
+        "surge", "Скачок напряжения", 1, "power",
+        "Все свои юниты получают +1 к атаке до конца хода.", [effect("boost_all", 1)],
+    ),
+    spell("shortcircuit", "Короткое замыкание", 1, "power", "Взять 2 карты.", [effect("draw", 2)]),
 ]
 
 CARDS = {card["id"]: card for card in CARD_LIST}
@@ -203,7 +270,7 @@ def deck_size(deck_id: str) -> int:
 
 LAND_TYPES = ["coal", "steel", "oil", "power", "chem"]
 MIN_DECK = 40
-MAX_COPIES = 3
+MAX_COPIES = 4
 MAX_USER_DECKS = 5
 
 

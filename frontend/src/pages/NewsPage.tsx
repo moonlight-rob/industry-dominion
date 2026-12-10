@@ -4,7 +4,7 @@ import { modeText, type MatchMode } from '../api/matches'
 import { statsRequest, type StatRow, type Stats } from '../api/stats'
 import { news } from '../data/news'
 
-// Новости патчей и центр аналитики: общая статистика колод и карт плюс своя.
+// Новости патчей и своя статистика.
 export function NewsPage() {
   const [stats, setStats] = useState<Stats | null>(null)
 
@@ -49,19 +49,6 @@ export function NewsPage() {
               </>
             ) : (
               <p className="muted">Сыграйте пару боёв, и тут появятся цифры.</p>
-            )}
-          </section>
-
-          <section className="panel">
-            <h2>Все игроки</h2>
-            {stats ? (
-              <>
-                <p className="muted small">По последним {stats.global.matches} матчам, обновляется раз в минуту.</p>
-                <StatTable title="Колоды" rows={stats.global.decks} />
-                <StatTable title="Карты: в скольких боях сыграна и как часто сыгравший побеждал" rows={stats.global.cards.slice(0, 15)} />
-              </>
-            ) : (
-              <p className="muted">Загружаем...</p>
             )}
           </section>
         </div>

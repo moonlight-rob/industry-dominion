@@ -6,7 +6,6 @@ import logging
 import os
 import re
 import secrets
-import time
 from datetime import datetime, timedelta, timezone
 from html import escape
 
@@ -852,22 +851,16 @@ def get_avatar(username: str):
 
 # строка лога, где игрок сыграл карту: Имя выставляет "Карта" / Имя применяет директиву "Карта"
 PLAY_LINE = re.compile(r'^(.+) (?:выставляет|применяет директиву) "(.+?)"')
-STATS_CACHE = {"at": 0.0, "data": None}
-STATS_MATCHES = 500  # смотрим последние матчи, не всю историю
 
 
-def played_cards(match: Match, player_name: str) -> tuple[set[str], set[str]]:
-    # какие карты сыграл игрок и какие соперник
-    mine, theirs = set(), set()
+def played_cards(match: Match, player_name: str) -> set[str]:
+    # какие карты сыграл игрок
+    mine = set()
     for line in json.loads(match.log):
         found = PLAY_LINE.match(line)
-        if not found:
-            continue
-        if found.group(1) == player_name:
+        if found and found.group(1) == player_name:
             mine.add(found.group(2))
-        else:
-            theirs.add(found.group(2))
-    return mine, theirs
+    return mine
 
 
 def add_result(table: dict, key: str, won: bool):
@@ -881,28 +874,6 @@ def with_rate(table: dict) -> list:
     for row in rows:
         row["winrate"] = round(row["wins"] / row["games"] * 100) if row["games"] else 0
     return sorted(rows, key=lambda row: -row["games"])
-
-
-def global_stats(db: Session) -> dict:
-    # общая картина по последним матчам. считаем раз в минуту
-    if STATS_CACHE["data"] and time.monotonic() - STATS_CACHE["at"] < 60:
-        return STATS_CACHE["data"]
-    matches = db.scalars(select(Match).order_by(Match.created_at.desc()).limit(STATS_MATCHES)).all()
-    decks, cards, modes = {}, {}, {}
-    for match in matches:
-        player = db.get(User, match.player_id)
-        player_won = match.winner == "player"
-        modes[match.mode] = modes.get(match.mode, 0) + 1
-        add_result(decks, match.deck, player_won)
-        add_result(decks, match.opponent_deck or "?", not player_won)
-        mine, theirs = played_cards(match, player.username if player else "")
-        for name in mine:
-            add_result(cards, name, player_won)
-        for name in theirs:
-            add_result(cards, name, not player_won)
-    data = {"matches": len(matches), "modes": modes, "decks": with_rate(decks), "cards": with_rate(cards)}
-    STATS_CACHE.update(at=time.monotonic(), data=data)
-    return data
 
 
 @app.get("/api/stats")
@@ -923,12 +894,11 @@ def stats(authorization: str = Header(default="")):
             add_result(by_mode, match.mode, won)
             add_result(by_deck, view["deck"], won)
             total_time += match.duration_sec
-            mine, _ = played_cards(match, user.username)
+            mine = played_cards(match, user.username)
             for name in mine:
                 add_result(cards, name, won)
         favourite = with_rate(cards)[:5]
         return {
-            "global": global_stats(db),
             "me": {
                 "matches": len(matches),
                 "avg_duration_sec": round(total_time / len(matches)) if matches else 0,

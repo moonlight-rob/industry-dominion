@@ -1,5 +1,6 @@
 import type { DragEvent } from 'react'
 import { LAND_INFO, TYPE_LABEL } from '../../game/cardInfo'
+import { CardArtImage } from '../CardArtImage'
 import type { CardInstance } from '../../game/types'
 
 type Props = {
@@ -50,8 +51,10 @@ export function CardView(props: Props) {
       onDragEnd={onDragEnd}
       aria-label={template.name}
     >
-      {/* арт - пока цвет участка */}
-      <div className="card-art" />
+      {/* арт карты, пока грузится - цвет участка */}
+      <div className="card-art">
+        <CardArtImage cardId={template.id} />
+      </div>
 
       {/* цена = сколько ламп горит */}
       <CostLamp lit={template.cost >= 1} position="left" />
