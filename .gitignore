@@ -10,7 +10,6 @@ dist/
 # редакторы и локальные настройки
 .idea
 .vscode
-.claude/
 .mcp.json
 .bash_profile
 .bashrc
@@ -22,8 +21,6 @@ dist/
 .ripgreprc
 
 # заметки, документы и презентация - только у нас
-CLAUDE.md
-claude-notes/
 docs/
 presentation/
 
@@ -37,7 +34,5 @@ presentation/
 # шпаргалки к защите - только у нас
 cheatsheets/
 
-# мастерская картинок: оригиналы от gemini и выбор вариантов - только у нас
-tools/art-studio/raw/
-tools/art-studio/state.json
-tools/art-studio/.venv/
+# свои инструменты (генерация картинок, симуляция баланса) - только у нас
+tools/
