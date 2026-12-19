@@ -34,7 +34,5 @@ presentation/
 # шпаргалки к защите - только у нас
 cheatsheets/
 
-# мастерская картинок: оригиналы от gemini и выбор вариантов - только у нас
-tools/art-studio/raw/
-tools/art-studio/state.json
-tools/art-studio/.venv/
+# свои инструменты (генерация картинок, симуляция баланса) - только у нас
+tools/
