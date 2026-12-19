@@ -10,7 +10,6 @@ dist/
 # редакторы и локальные настройки
 .idea
 .vscode
-.claude/
 .mcp.json
 .bash_profile
 .bashrc
@@ -22,8 +21,6 @@ dist/
 .ripgreprc
 
 # заметки, документы и презентация - только у нас
-CLAUDE.md
-claude-notes/
 docs/
 presentation/
 
